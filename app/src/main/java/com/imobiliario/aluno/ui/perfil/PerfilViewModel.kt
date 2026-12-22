@@ -13,6 +13,8 @@ import com.imobiliario.aluno.data.repository.AuthRepository
 import com.imobiliario.aluno.data.repository.ConsultaErro
 import com.imobiliario.aluno.data.repository.ConsultaResult
 import com.imobiliario.aluno.data.repository.NotificacaoRepository
+import com.imobiliario.aluno.data.repository.NotasTempoRealRepository
+import com.imobiliario.aluno.data.repository.comNotasTempoReal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +41,8 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     private val repository = AlunoRepository()
     private val authRepository = AuthRepository(application)
     private val notificacaoRepository = NotificacaoRepository()
+    private val notasTempoRealRepository = NotasTempoRealRepository()
+    private var listenerNotas: NotasTempoRealRepository.Listener? = null
 
     private val _uiState = MutableStateFlow<PerfilUiState>(PerfilUiState.Carregando)
     val uiState: StateFlow<PerfilUiState> = _uiState.asStateFlow()
@@ -110,6 +114,16 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     fun carregar(codigo: String) {
         if (codigoAluno == codigo && _uiState.value !is PerfilUiState.Erro) return
         codigoAluno = codigo
+        listenerNotas?.remover()
+        listenerNotas = notasTempoRealRepository.observar(codigo) { notas ->
+            viewModelScope.launch {
+                val atual = _uiState.value as? PerfilUiState.Sucesso ?: return@launch
+                if (codigoAluno != codigo) return@launch
+                val dadosAtualizados = atual.dados.comNotasTempoReal(notas)
+                _uiState.value = atual.copy(dados = dadosAtualizados, offline = false)
+                database.disciplinaDao().substituir(codigo, dadosAtualizados.disciplinas.paraCache(codigo))
+            }
+        }
         viewModelScope.launch {
             val perfil = database.perfilAlunoDao().getPerfilPorCodigo(codigo)
             if (perfil == null) {
@@ -136,14 +150,27 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
             // 2) Atualiza em segundo plano a partir do backend.
             when (val resultado = repository.consultarPorCodigo(codigo)) {
                 is ConsultaResult.Sucesso -> {
-                    _uiState.value = PerfilUiState.Sucesso(perfil, resultado.dados, offline = false)
+                    val dados = resultado.dados
+                    _uiState.value = PerfilUiState.Sucesso(perfil, dados, offline = false)
                     // Notificações de nota alterada não são mais geradas no
                     // cliente comparando cache local: quem cria a
                     // notificação (no Firestore, `notificacoesAluno`) é a
                     // Cloud Function `lancarNotasIndividuais` no momento em
                     // que o professor lança a nota — fonte única, sem
                     // depender deste dispositivo já ter aberto o app antes.
-                    database.disciplinaDao().substituir(codigo, resultado.dados.disciplinas.paraCache(codigo))
+                    database.disciplinaDao().substituir(codigo, dados.disciplinas.paraCache(codigo))
+                    // A consulta inicial também cria o vínculo do encarregado. Reabre
+                    // a assinatura para receber as próximas alterações imediatamente.
+                    listenerNotas?.remover()
+                    listenerNotas = notasTempoRealRepository.observar(codigo) { notas ->
+                        viewModelScope.launch {
+                            val atual = _uiState.value as? PerfilUiState.Sucesso ?: return@launch
+                            if (codigoAluno != codigo) return@launch
+                            val atualizado = atual.dados.comNotasTempoReal(notas)
+                            _uiState.value = atual.copy(dados = atualizado, offline = false)
+                            database.disciplinaDao().substituir(codigo, atualizado.disciplinas.paraCache(codigo))
+                        }
+                    }
                 }
                 is ConsultaResult.Erro -> {
                     if (resultado.tipo == ConsultaErro.NAO_AUTENTICADO) {
@@ -205,6 +232,8 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
      * (a query já filtra por uid).
      */
     fun sairDaConta(aoConcluir: () -> Unit) {
+        listenerNotas?.remover()
+        listenerNotas = null
         viewModelScope.launch {
             database.perfilAlunoDao().apagarTodosPerfis()
             database.disciplinaDao().apagarTodas()
