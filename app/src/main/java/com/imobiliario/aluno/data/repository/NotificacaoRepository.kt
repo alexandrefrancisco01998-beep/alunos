@@ -58,7 +58,13 @@ class NotificacaoRepository(
                     // Falha de listener não deve derrubar a tela; apenas não atualiza.
                     return@addSnapshotListener
                 }
-                val lista = snapshot?.toObjects(NotificacaoNota::class.java) ?: emptyList()
+                val lista = try {
+                    snapshot?.documents?.mapNotNull { doc ->
+                        runCatching { doc.toObject(NotificacaoNota::class.java) }.getOrNull()
+                    } ?: emptyList()
+                } catch (e: Exception) {
+                    emptyList()
+                }
                 trySend(lista)
             }
 

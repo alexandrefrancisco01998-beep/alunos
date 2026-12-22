@@ -40,7 +40,7 @@ data class NotificacaoNota(
     var professorNome: String = "",
 
     @get:PropertyName("tipo") @set:PropertyName("tipo")
-    var tipo: TipoNotificacao = TipoNotificacao.NOTA_ALTERADA,
+    var tipoStr: String = "NOTA_ALTERADA",
 
     @get:PropertyName("valorNota") @set:PropertyName("valorNota")
     var valorNota: String = "",
@@ -52,6 +52,9 @@ data class NotificacaoNota(
     @get:PropertyName("timestamp") @set:PropertyName("timestamp")
     var timestamp: Date? = null
 ) {
+    val tipo: TipoNotificacao
+        get() = runCatching { TipoNotificacao.valueOf(tipoStr) }.getOrDefault(TipoNotificacao.NOTA_ALTERADA)
+
     /** Epoch millis para reaproveitar a UI existente (formatarDataHora espera Long). */
     val timestampMillis: Long
         get() = timestamp?.time ?: 0L

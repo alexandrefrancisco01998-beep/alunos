@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.imobiliario.aluno.data.local.AppDatabase
 import com.imobiliario.aluno.data.local.PerfilAluno
+import com.imobiliario.aluno.data.local.paraCache
 import com.imobiliario.aluno.data.repository.AlunoRepository
 import com.imobiliario.aluno.data.repository.ConsultaErro
 import com.imobiliario.aluno.data.repository.ConsultaResult
@@ -69,6 +70,7 @@ class CodigoAlunoViewModel(application: Application) : AndroidViewModel(applicat
                         )
                     )
                     database.perfilAlunoDao().ativarPerfil(estado.codigoLimpo)
+                    database.disciplinaDao().substituir(estado.codigoLimpo, dados.disciplinas.paraCache(estado.codigoLimpo))
                     _uiState.value = _uiState.value.copy(
                         carregando = false,
                         consultaSucesso = estado.codigoLimpo
