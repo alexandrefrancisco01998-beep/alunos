@@ -44,8 +44,8 @@ class MeuFilhoMessagingService : FirebaseMessagingService() {
             return
         }
 
-        val titulo = message.notification?.title ?: "Notas atualizadas"
-        val corpo = message.notification?.body ?: "Confira as notas atualizadas no app."
+        val titulo = message.notification?.title ?: dados["titulo"] ?: "Notas atualizadas"
+        val corpo = message.notification?.body ?: dados["corpo"] ?: "Confira as notas atualizadas no app."
 
         exibirNotificacaoSistema(titulo, corpo, codigoAluno)
     }
@@ -79,7 +79,10 @@ class MeuFilhoMessagingService : FirebaseMessagingService() {
             .setContentText(corpo)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
 
         val manager = getSystemService(NotificationManager::class.java)
@@ -98,6 +101,8 @@ class MeuFilhoMessagingService : FirebaseMessagingService() {
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Avisos de novas notas lançadas pelos professores"
+            enableLights(true)
+            enableVibration(true)
         }
         manager.createNotificationChannel(canal)
     }

@@ -42,6 +42,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     private val authRepository = AuthRepository(application)
     private val notificacaoRepository = NotificacaoRepository()
     private val notasTempoRealRepository = NotasTempoRealRepository()
+    private val fcmTokenRepository = com.imobiliario.aluno.data.repository.FcmTokenRepository()
     private var listenerNotas: NotasTempoRealRepository.Listener? = null
 
     private val _uiState = MutableStateFlow<PerfilUiState>(PerfilUiState.Carregando)
@@ -112,6 +113,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
      * salvos e atualiza quando há conexão.
      */
     fun carregar(codigo: String) {
+        viewModelScope.launch { fcmTokenRepository.registrarTokenAtual() }
         if (codigoAluno == codigo && _uiState.value !is PerfilUiState.Erro) return
         codigoAluno = codigo
         listenerNotas?.remover()
