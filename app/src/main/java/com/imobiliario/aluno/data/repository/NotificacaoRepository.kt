@@ -28,7 +28,6 @@ class NotificacaoRepository(
 
         val registration: ListenerRegistration = colecao()
             .whereEqualTo("uid", uid)
-            .whereEqualTo("codigoAluno", codigoLimpo)
             .addSnapshotListener { snapshot, erro ->
                 if (erro != null) {
                     Log.e("NotificacaoRepository", "Erro ao observar notificações: ${erro.message}", erro)
@@ -36,7 +35,11 @@ class NotificacaoRepository(
                 }
                 val lista = try {
                     snapshot?.documents?.mapNotNull { doc ->
-                        runCatching { doc.toObject(NotificacaoNota::class.java) }.getOrNull()
+                        val obj = runCatching { doc.toObject(NotificacaoNota::class.java) }.getOrNull() ?: return@mapNotNull null
+                        val notifCodigo = obj.codigoAluno.replace("-", "").replace(" ", "").uppercase()
+                        if (notifCodigo.isBlank() || notifCodigo == codigoLimpo) {
+                            obj.copy(id = doc.id)
+                        } else null
                     }?.sortedByDescending { it.timestampMillis } ?: emptyList()
                 } catch (e: Exception) {
                     emptyList()

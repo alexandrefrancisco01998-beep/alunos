@@ -730,22 +730,66 @@ private fun DetalhesContent(
         val macs: String, val at: String, val mt: String
     )
 
-    fun n(i: Int): String = notas["campo_$i"] ?: notas["$i"] ?: "-"
+    fun fmtNota(v: Float?): String {
+        if (v == null) return "-"
+        return if (v % 1f == 0f) v.toInt().toString() else String.format(java.util.Locale.US, "%.1f", v)
+    }
+
+    fun fVal(i: Int): Float? {
+        val str = notas["campo_$i"] ?: notas["$i"] ?: return null
+        return str.replace(",", ".").toFloatOrNull()
+    }
+
+    fun calcLinhaTrimestre(rotulo: String, base: Int): LinhaTrimestre {
+        val acs1Str = notas["campo_$base"] ?: notas["$base"] ?: "-"
+        val acs2Str = notas["campo_${base + 1}"] ?: notas["${base + 1}"] ?: "-"
+        val acs3Str = notas["campo_${base + 2}"] ?: notas["${base + 2}"] ?: "-"
+
+        val acsList = listOfNotNull(fVal(base), fVal(base + 1), fVal(base + 2))
+
+        val macsSalvoStr = notas["campo_${base + 3}"] ?: notas["${base + 3}"]
+        val macsVal: Float? = fVal(base + 3) ?: if (acsList.isNotEmpty()) acsList.average().toFloat() else null
+        val macsStr = if (!macsSalvoStr.isNullOrBlank() && macsSalvoStr != "-") macsSalvoStr else fmtNota(macsVal)
+
+        val atStr = notas["campo_${base + 4}"] ?: notas["${base + 4}"] ?: "-"
+        val atVal = fVal(base + 4)
+
+        val mtSalvoStr = notas["campo_${base + 5}"] ?: notas["${base + 5}"]
+        val mtVal: Float? = fVal(base + 5) ?: when {
+            macsVal != null && atVal != null -> kotlin.math.round((macsVal * 2f + atVal) / 3f)
+            macsVal != null -> macsVal
+            else -> null
+        }
+        val mtStr = if (!mtSalvoStr.isNullOrBlank() && mtSalvoStr != "-") mtSalvoStr else fmtNota(mtVal)
+
+        return LinhaTrimestre(rotulo, acs1Str, acs2Str, acs3Str, macsStr, atStr, mtStr)
+    }
 
     val linhas = remember(notas) {
         listOf(
-            LinhaTrimestre("1º", n(0), n(1), n(2), n(3), n(4), n(5)),
-            LinhaTrimestre("2º", n(6), n(7), n(8), n(9), n(10), n(11)),
-            LinhaTrimestre("3º", n(12), n(13), n(14), n(15), n(16), n(17))
+            calcLinhaTrimestre("1º", 0),
+            calcLinhaTrimestre("2º", 6),
+            calcLinhaTrimestre("3º", 12)
         )
     }
     val mediaFinal = remember(notas) {
-        fun f(i: Int): Float? = (notas["campo_$i"] ?: notas["$i"])?.replace(",", ".")?.toFloatOrNull()
-        val mt1 = f(5)
-        val mt2 = f(11)
-        val mt3 = f(17)
-        val validas = listOfNotNull(mt1, mt2, mt3)
-        if (validas.isEmpty()) null else (validas.sum() / validas.size).roundToInt()
+        fun calcMTVal(base: Int): Float? {
+            val mtSalvo = fVal(base + 5)
+            if (mtSalvo != null) return mtSalvo
+
+            val acsList = listOfNotNull(fVal(base), fVal(base + 1), fVal(base + 2))
+            val macs = fVal(base + 3) ?: if (acsList.isNotEmpty()) acsList.average().toFloat() else null
+            val at = fVal(base + 4)
+
+            return when {
+                macs != null && at != null -> kotlin.math.round((macs * 2f + at) / 3f)
+                macs != null -> macs
+                else -> null
+            }
+        }
+
+        val mts = listOfNotNull(calcMTVal(0), calcMTVal(6), calcMTVal(12))
+        if (mts.isEmpty()) null else (mts.sum() / mts.size).roundToInt()
     }
 
     LazyColumn(
