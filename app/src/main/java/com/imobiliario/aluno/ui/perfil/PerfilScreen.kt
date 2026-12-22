@@ -952,6 +952,14 @@ private fun PesquisarDisciplinasField(
 @Composable
 private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val visual = remember(disciplina.nomeDisciplina) { visualParaDisciplina(disciplina.nomeDisciplina) }
+    val ultimaNota = remember(disciplina.notas) {
+        for (i in 17 downTo 0) {
+            val valor = disciplina.notas["campo_$i"] ?: disciplina.notas["$i"]
+            if (!valor.isNullOrBlank() && valor != "-") return@remember valor
+        }
+        null
+    }
+
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
@@ -971,7 +979,41 @@ private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, 
                 }
             }
             Spacer(Modifier.width(Spacing.md))
-            Text(disciplina.nomeDisciplina, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    disciplina.nomeDisciplina,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (disciplina.professor.isNotBlank() && disciplina.professor != "—") {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "Prof. ${disciplina.professor}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (ultimaNota != null) {
+                val notaFloat = ultimaNota.replace(",", ".").toFloatOrNull()
+                val cor = when {
+                    notaFloat == null -> MaterialTheme.colorScheme.onSurfaceVariant
+                    notaFloat < 10f -> CapulanaRed
+                    else -> CapulanaGreen
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = cor.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = "$ultimaNota v.",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = cor,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
         }
     }
 }
