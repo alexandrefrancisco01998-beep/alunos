@@ -31,35 +31,6 @@ enum class ConsultaErro {
     FALHA_SERVIDOR
 }
 
-/**
- * Repositório de consulta de notas por código do aluno.
- *
- * Chama a Cloud Function `consultarNotasPorCodigo` (App Check + rate
- * limit + exige login Google no backend) em vez de ler o Realtime
- * Database direto — a leitura pública sem login não é mais permitida.
- *
- * Por isso é obrigatório haver um usuário Firebase autenticado
- * (ver AuthRepository/Google Sign-In) antes de chamar consultarPorCodigo.
- *
- * Falhas de REDE (sem internet, timeout, DNS) são tentadas de novo
- * automaticamente com backoff exponencial — falhas de NEGÓCIO (código
- * inválido, aluno não encontrado, rate limit) nunca são, porque tentar
- * de novo não muda o resultado e ainda gastaria saldo do rate limit.
- *
- * SEGURANÇA:
- * - A validação de formato do código (6 caracteres) acontece ANTES de
- *   qualquer chamada de rede — evita gastar saldo de rate limit da
- *   Cloud Function com entradas obviamente inválidas.
- * - A autorização por aluno/turma é responsabilidade da Cloud Function
- *   (App Check + regras do backend) — este repositório nunca lê
- *   Firestore/RTDB diretamente, então não há risco de expor dados de
- *   outro aluno por regra de leitura aberta no cliente.
- * - Nenhum log aqui inclui o código do aluno, nome do aluno ou qualquer
- *   dado pessoal — apenas metadados estruturais (tipo inesperado, índice
- *   do item) úteis para depurar problemas de parsing. Os logs de aviso
- *   (Log.w) só são emitidos em build de debug (`BuildConfig.DEBUG`),
- *   nunca em release.
- */
 class AlunoRepository(
     private val functions: FirebaseFunctions = Firebase.functions("us-central1"),
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
@@ -67,7 +38,7 @@ class AlunoRepository(
 
     companion object {
         private const val TAG = "AlunoRepository"
-        private const val CODIGO_ALUNO_LENGTH = 6
+        private const val CODIGO_ALUNO_LENGTH = 10
         private const val MAX_TENTATIVAS_REDE = 3
         private const val BACKOFF_INICIAL_MS = 500L
     }
@@ -85,7 +56,7 @@ class AlunoRepository(
         if (codigo.length != CODIGO_ALUNO_LENGTH) {
             return ConsultaResult.Erro(
                 ConsultaErro.CODIGO_INVALIDO,
-                "O código deve ter 6 caracteres no formato XXX-XXX."
+                "O código do aluno deve ter 10 caracteres no formato AAAA-BBBBBB."
             )
         }
 
@@ -110,7 +81,6 @@ class AlunoRepository(
             backoffMs *= 2
         }
 
-        // Inatingível na prática — o repeat sempre retorna dentro do loop.
         return executarConsulta(codigo)
     }
 
@@ -161,8 +131,6 @@ class AlunoRepository(
             alunoNome = this["alunoNome"] as? String ?: "",
             alunoNumero = (this["alunoNumero"] as? Number)?.toInt() ?: 0,
             turmaNome = this["turmaNome"] as? String ?: "",
-            // A Cloud Function consultarNotasPorCodigo ainda não devolve
-            // esse campo — combinado deixar vazio por enquanto.
             classeNome = "",
             disciplinas = disciplinas
         )
@@ -175,12 +143,6 @@ class AlunoRepository(
             emptyMap<Any?, Any?>()
         }
 
-        // Converte chave e valor individualmente em vez de castar o Map inteiro:
-        // o SDK do Firebase Functions desserializa JSON aninhado como
-        // Map<String, Any>, nunca Map<String, String> — um cast direto
-        // (as? Map<String, String>) não falha em runtime por apagamento de
-        // tipo genérico, mas também não converte os valores, então os dados
-        // somem silenciosamente na hora de exibir.
         val notas: Map<String, String> = notasMap.entries
             .mapNotNull { (chave, valor) ->
                 val chaveStr = chave as? String ?: return@mapNotNull null
@@ -197,14 +159,6 @@ class AlunoRepository(
         )
     }
 
-    /**
-     * Mapeia a exceção para um erro tipado com mensagem fixa por caso.
-     * Só a mensagem devolvida pelo próprio backend (FirebaseFunctionsException.message)
-     * é exibida ao usuário para os casos de negócio (não encontrado, limite
-     * excedido, argumento inválido) — nunca o código do aluno é incluído
-     * na mensagem, pois ele nunca é ecoado pela Cloud Function nem
-     * concatenado aqui.
-     */
     private fun Exception.paraConsultaResultErro(): ConsultaResult.Erro {
         if (this is FirebaseFunctionsException) {
             return when (code) {

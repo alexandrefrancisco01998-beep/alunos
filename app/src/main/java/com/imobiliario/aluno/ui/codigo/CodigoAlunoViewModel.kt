@@ -17,14 +17,12 @@ data class CodigoAlunoUiState(
     val codigo: String = "",
     val carregando: Boolean = false,
     val erro: String? = null,
-    // true quando vale a pena tentar de novo direto (rede/servidor);
-    // false quando o usuário precisa corrigir algo (código errado).
     val erroTemporario: Boolean = false,
     val perfilSalvoEncontrado: String? = null,
     val consultaSucesso: String? = null
 ) {
-    val codigoLimpo get() = codigo.replace("-", "")
-    val botaoHabilitado get() = codigoLimpo.length == 6 && !carregando
+    val codigoLimpo get() = codigo.replace("-", "").replace(" ", "").uppercase()
+    val botaoHabilitado get() = codigoLimpo.length == 10 && !carregando
 }
 
 class CodigoAlunoViewModel(application: Application) : AndroidViewModel(application) {
@@ -43,21 +41,13 @@ class CodigoAlunoViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun onCodigoChange(novoValor: String) {
-        val limpo = novoValor.replace("-", "").replace(" ", "").uppercase().take(6)
-        val formatado = if (limpo.length > 3) {
-            "${limpo.substring(0, 3)}-${limpo.substring(3)}"
+        val limpo = novoValor.replace("-", "").replace(" ", "").uppercase().take(10)
+        val formatado = if (limpo.length > 4) {
+            "${limpo.substring(0, 4)}-${limpo.substring(4)}"
         } else limpo
         _uiState.value = _uiState.value.copy(codigo = formatado, erro = null)
     }
 
-    /**
-     * Consulta o código e, em caso de sucesso, salva o aluno e o torna o
-     * ativo — usando [PerfilAlunoDao.ativarPerfil], que troca o ativo numa
-     * única transação. Nenhum perfil já salvo é apagado ou perdido: quem
-     * já existia continua no banco, só deixa de ser o "ativo" no momento
-     * em que este novo aluno passa a ser exibido na Home. Isso vale tanto
-     * para o primeiro login quanto para "adicionar outro aluno".
-     */
     fun consultar() {
         val estado = _uiState.value
         if (!estado.botaoHabilitado) return
