@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -807,14 +808,37 @@ private fun DetalhesContent(
             }
         }
         item {
-            Card(
-                shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-            ) {
-                val scrollState = rememberScrollState()
-                Column(modifier = Modifier.fillMaxWidth().horizontalScroll(scrollState)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp, end = 4.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.SwapHoriz,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "Deslize a tabela para o lado ↔",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Card(
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                ) {
+                    val scrollState = rememberScrollState()
+                    Column(modifier = Modifier.fillMaxWidth().horizontalScroll(scrollState)) {
                     Column {
                         Row(
                             modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)).padding(vertical = Spacing.sm)
@@ -876,6 +900,7 @@ private fun DetalhesContent(
                     }
                 }
             }
+        }
         }
         item {
             val cor = when {
@@ -996,12 +1021,13 @@ private fun PesquisarDisciplinasField(
 @Composable
 private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val visual = remember(disciplina.nomeDisciplina) { visualParaDisciplina(disciplina.nomeDisciplina) }
-    val ultimaNota = remember(disciplina.notas) {
-        for (i in 17 downTo 0) {
-            val valor = disciplina.notas["campo_$i"] ?: disciplina.notas["$i"]
-            if (!valor.isNullOrBlank() && valor != "-") return@remember valor
+    val mediaFinal = disciplina.mediaFinal
+    val mediaTexto = remember(mediaFinal) {
+        if (mediaFinal == null) null
+        else {
+            val arredondado = mediaFinal.roundToInt()
+            "$arredondado v."
         }
-        null
     }
 
     Card(
@@ -1038,19 +1064,14 @@ private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, 
                     )
                 }
             }
-            if (ultimaNota != null) {
-                val notaFloat = ultimaNota.replace(",", ".").toFloatOrNull()
-                val cor = when {
-                    notaFloat == null -> MaterialTheme.colorScheme.onSurfaceVariant
-                    notaFloat < 10f -> CapulanaRed
-                    else -> CapulanaGreen
-                }
+            if (mediaTexto != null && mediaFinal != null) {
+                val cor = if (mediaFinal < 10f) CapulanaRed else CapulanaGreen
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = cor.copy(alpha = 0.12f)
                 ) {
                     Text(
-                        text = "$ultimaNota v.",
+                        text = mediaTexto,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = cor,

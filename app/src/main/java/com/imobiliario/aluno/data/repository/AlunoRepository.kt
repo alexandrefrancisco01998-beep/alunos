@@ -16,7 +16,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** Resultado de uma consulta: sucesso com dados, ou falha tipada com mensagem amigável. */
 sealed interface ConsultaResult {
     data class Sucesso(val dados: DadosConsultaAluno) : ConsultaResult
     data class Erro(val tipo: ConsultaErro, val mensagem: String) : ConsultaResult
@@ -164,11 +163,6 @@ class AlunoRepository(
             return when (code) {
                 FirebaseFunctionsException.Code.UNAUTHENTICATED ->
                     ConsultaResult.Erro(ConsultaErro.NAO_AUTENTICADO, "É necessário fazer login para continuar.")
-                FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED ->
-                    ConsultaResult.Erro(
-                        ConsultaErro.LIMITE_EXCEDIDO,
-                        message ?: "Muitas tentativas. Aguarde antes de tentar novamente."
-                    )
                 FirebaseFunctionsException.Code.NOT_FOUND ->
                     ConsultaResult.Erro(
                         ConsultaErro.NAO_ENCONTRADO,
@@ -179,7 +173,7 @@ class AlunoRepository(
                 FirebaseFunctionsException.Code.UNAVAILABLE, FirebaseFunctionsException.Code.DEADLINE_EXCEEDED ->
                     ConsultaResult.Erro(ConsultaErro.SEM_REDE, "Sem conexão com o servidor. Tentando de novo…")
                 else ->
-                    ConsultaResult.Erro(ConsultaErro.FALHA_SERVIDOR, message ?: "Erro desconhecido no servidor.")
+                    ConsultaResult.Erro(ConsultaErro.FALHA_SERVIDOR, message ?: "Erro ao consultar servidor. Tente novamente.")
             }
         }
         if (this is FirebaseNetworkException || this is IOException) {

@@ -1,5 +1,6 @@
 package com.imobiliario.aluno.data.repository
 
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.DatabaseReference
@@ -8,14 +9,16 @@ import com.google.firebase.database.ValueEventListener
 import com.imobiliario.aluno.data.model.DadosConsultaAluno
 import com.imobiliario.aluno.data.model.DisciplinaComNotas
 
-/** Observa o espelho de notas publicado pelo app do professor no Realtime Database. */
 class NotasTempoRealRepository(
     private val database: FirebaseDatabase = FirebaseDatabase.getInstance()
 ) {
     fun observar(codigoAluno: String, aoReceber: (Map<String, DisciplinaComNotas>) -> Unit): Listener {
-        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
             ?: return Listener(null)
-        val ref = database.getReference("notas_tempo_real/$uid/$codigoAluno")
+
+        val codigoLimpo = codigoAluno.replace("-", "").replace(" ", "").uppercase()
+        val ref = database.getReference("notas_tempo_real/$uid/$codigoLimpo")
+
         val callback = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val disciplinas = snapshot.children.mapNotNull { item ->

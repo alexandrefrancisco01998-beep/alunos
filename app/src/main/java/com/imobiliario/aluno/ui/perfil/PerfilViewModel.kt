@@ -241,4 +241,10 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
             aoConcluir()
         }
     }
+
+    override fun onCleared() {
+        super.onCleared()
+        listenerNotas?.remover()
+        listenerNotas = null
+    }
 }
