@@ -70,30 +70,21 @@ fun DetalhesNotaScreen(
     notas: Map<String, String>,
     onVoltar: () -> Unit
 ) {
+    fun n(i: Int): String = notas["campo_$i"] ?: notas["$i"] ?: "-"
+
     val linhas = remember(notas) {
         listOf(
-            LinhaTrimestre(
-                "1º",
-                notas["campo_0"] ?: "-", notas["campo_1"] ?: "-", notas["campo_2"] ?: "-",
-                notas["campo_3"] ?: "-", notas["campo_4"] ?: "-", notas["campo_5"] ?: "-"
-            ),
-            LinhaTrimestre(
-                "2º",
-                notas["campo_6"] ?: "-", notas["campo_7"] ?: "-", notas["campo_8"] ?: "-",
-                notas["campo_9"] ?: "-", notas["campo_10"] ?: "-", notas["campo_11"] ?: "-"
-            ),
-            LinhaTrimestre(
-                "3º",
-                notas["campo_12"] ?: "-", notas["campo_13"] ?: "-", notas["campo_14"] ?: "-",
-                notas["campo_15"] ?: "-", notas["campo_16"] ?: "-", notas["campo_17"] ?: "-"
-            )
+            LinhaTrimestre("1º", n(0), n(1), n(2), n(3), n(4), n(5)),
+            LinhaTrimestre("2º", n(6), n(7), n(8), n(9), n(10), n(11)),
+            LinhaTrimestre("3º", n(12), n(13), n(14), n(15), n(16), n(17))
         )
     }
 
     val mediaFinal = remember(notas) {
-        val mt1 = notas["campo_5"]?.replace(",", ".")?.toFloatOrNull()
-        val mt2 = notas["campo_11"]?.replace(",", ".")?.toFloatOrNull()
-        val mt3 = notas["campo_17"]?.replace(",", ".")?.toFloatOrNull()
+        fun f(i: Int): Float? = (notas["campo_$i"] ?: notas["$i"])?.replace(",", ".")?.toFloatOrNull()
+        val mt1 = f(5)
+        val mt2 = f(11)
+        val mt3 = f(17)
         val validas = listOfNotNull(mt1, mt2, mt3)
         if (validas.isEmpty()) null else (validas.sum() / validas.size).roundToInt()
     }

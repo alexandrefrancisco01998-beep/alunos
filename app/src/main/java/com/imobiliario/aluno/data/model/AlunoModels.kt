@@ -9,11 +9,11 @@ data class DisciplinaComNotas(
     /** Média simples das 3 notas trimestrais (MT), na escala 0–20. */
     val mediaFinal: Float?
         get() {
-            val medias = listOfNotNull(
-                notas["campo_5"]?.replace(",", ".")?.toFloatOrNull(),
-                notas["campo_11"]?.replace(",", ".")?.toFloatOrNull(),
-                notas["campo_17"]?.replace(",", ".")?.toFloatOrNull()
-            )
+            fun obterNotaFloat(indice: Int): Float? {
+                val str = notas["campo_$indice"] ?: notas["$indice"] ?: return null
+                return str.replace(",", ".").toFloatOrNull()
+            }
+            val medias = listOfNotNull(obterNotaFloat(5), obterNotaFloat(11), obterNotaFloat(17))
             return if (medias.isNotEmpty()) medias.sum() / medias.size else null
         }
 
