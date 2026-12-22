@@ -4,8 +4,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -20,9 +18,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 
 class MeuFilhoMessagingService : FirebaseMessagingService() {
 
@@ -51,14 +46,8 @@ class MeuFilhoMessagingService : FirebaseMessagingService() {
 
         val titulo = message.notification?.title ?: "Notas atualizadas"
         val corpo = message.notification?.body ?: "Confira as notas atualizadas no app."
-        val fotoProfessorUrl = dados["professorFoto"] ?: dados["photoUrl"] ?: dados["fotoUrl"]
 
-        escopo.launch {
-            val bitmapFoto = baixarBitmapFoto(fotoProfessorUrl)
-            withContext(Dispatchers.Main) {
-                exibirNotificacaoSistema(titulo, corpo, codigoAluno, bitmapFoto)
-            }
-        }
+        exibirNotificacaoSistema(titulo, corpo, codigoAluno)
     }
 
     private fun registrarTokenNoBackend(token: String) {
@@ -70,30 +59,7 @@ class MeuFilhoMessagingService : FirebaseMessagingService() {
         escopo.launch { tokenRepository.registrar(token) }
     }
 
-    private suspend fun baixarBitmapFoto(urlStr: String?): Bitmap? {
-        if (urlStr.isNullOrBlank()) return null
-        return withContext(Dispatchers.IO) {
-            try {
-                val url = URL(urlStr)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.doInput = true
-                conn.connectTimeout = 4000
-                conn.readTimeout = 4000
-                conn.connect()
-                val stream = conn.inputStream
-                BitmapFactory.decodeStream(stream)
-            } catch (e: Exception) {
-                null
-            }
-        }
-    }
-
-    private fun exibirNotificacaoSistema(
-        titulo: String,
-        corpo: String,
-        codigoAluno: String,
-        largeIconBitmap: Bitmap? = null
-    ) {
+    private fun exibirNotificacaoSistema(titulo: String, corpo: String, codigoAluno: String) {
         criarCanalSeNecessario()
 
         val intent = Intent(this, MainActivity::class.java).apply {
@@ -107,20 +73,17 @@ class MeuFilhoMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable._000327606) // Ícone do aplicativo à esquerda
+        val notificacao = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable._000327606)
             .setContentTitle(titulo)
             .setContentText(corpo)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-
-        if (largeIconBitmap != null) {
-            builder.setLargeIcon(largeIconBitmap) // Foto de perfil do professor à direita
-        }
+            .build()
 
         val manager = getSystemService(NotificationManager::class.java)
-        manager?.notify(System.currentTimeMillis().toInt(), builder.build())
+        manager?.notify(System.currentTimeMillis().toInt(), notificacao)
     }
 
     private fun criarCanalSeNecessario() {
