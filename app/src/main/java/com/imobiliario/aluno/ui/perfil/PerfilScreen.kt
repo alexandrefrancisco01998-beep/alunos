@@ -706,21 +706,6 @@ private fun NotificacaoItem(
         }
     }
 }
-                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Icon(
-                        if (notificacao.lida) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = null,
-                        tint = if (notificacao.lida) Color(0xFFFF86D0) else MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (notificacao.lida) "Lida" else "Marcar como lida", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        }
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Conteúdo: Detalhes da disciplina
