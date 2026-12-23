@@ -754,26 +754,6 @@ private fun NotificacoesContent(
                         .padding(horizontal = Spacing.screenHorizontal - 4.dp, vertical = Spacing.xs)
                         .animateItem()
                 )
-                    )
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(
-                        "Você será avisado quando uma nova nota for lançada",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-            else -> items(notificacoes, key = { it.id }) { notificacao ->
-                NotificacaoItem(
-                    notificacao = notificacao,
-                    onClick = { onToggleLida(notificacao) },
-                    onDeletar = { onDeletar(notificacao) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.screenHorizontal - 4.dp, vertical = Spacing.xs)
-                        .animateItem()
-                )
             }
         }
     }
