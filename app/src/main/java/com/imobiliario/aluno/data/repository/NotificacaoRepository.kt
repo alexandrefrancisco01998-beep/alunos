@@ -1,14 +1,17 @@
 package com.imobiliario.aluno.data.repository
 
 import android.util.Log
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.imobiliario.aluno.ui.notificacoes.NotificacaoNota
+import com.imobiliario.aluno.ui.notificacoes.TipoNotificacao
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import java.util.Date
 
 class NotificacaoRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
@@ -33,17 +36,44 @@ class NotificacaoRepository(
                     Log.e("NotificacaoRepository", "Erro ao observar notificações: ${erro.message}", erro)
                     return@addSnapshotListener
                 }
-                val lista = try {
-                    snapshot?.documents?.mapNotNull { doc ->
-                        val obj = runCatching { doc.toObject(NotificacaoNota::class.java) }.getOrNull() ?: return@mapNotNull null
-                        val notifCodigo = obj.codigoAluno.replace("-", "").replace(" ", "").uppercase()
-                        if (notifCodigo.isBlank() || notifCodigo == codigoLimpo) {
-                            obj.copy(id = doc.id)
-                        } else null
-                    }?.sortedByDescending { it.timestampMillis } ?: emptyList()
-                } catch (e: Exception) {
-                    emptyList()
-                }
+                val lista = snapshot?.documents?.mapNotNull { doc ->
+                    try {
+                        val d = doc.data ?: return@mapNotNull null
+                        val notifCodigo = (d["codigoAluno"] as? String ?: "").replace("-", "").replace(" ", "").uppercase()
+                        if (notifCodigo.isNotBlank() && notifCodigo != codigoLimpo) {
+                            return@mapNotNull null
+                        }
+
+                        val tipoStr = d["tipo"] as? String ?: "NOTA_ALTERADA"
+
+                        val tsRaw = d["timestamp"]
+                        val dateObj = when (tsRaw) {
+                            is Timestamp -> tsRaw.toDate()
+                            is Date -> tsRaw
+                            is Long -> Date(tsRaw)
+                            is Number -> Date(tsRaw.toLong())
+                            else -> Date()
+                        }
+
+                        NotificacaoNota(
+                            id = doc.id,
+                            uid = d["uid"] as? String ?: "",
+                            codigoAluno = d["codigoAluno"] as? String ?: "",
+                            codigoTurma = d["codigoTurma"] as? String ?: "",
+                            turmaNome = d["turmaNome"] as? String ?: "",
+                            disciplina = d["disciplina"] as? String ?: "",
+                            professorNome = d["professorNome"] as? String ?: "",
+                            tipoStr = tipoStr,
+                            valorNota = d["valorNota"] as? String ?: "",
+                            lida = d["lida"] as? Boolean ?: false,
+                            timestamp = dateObj
+                        )
+                    } catch (e: Exception) {
+                        Log.e("NotificacaoRepository", "Erro ao converter doc ${doc.id}: ${e.message}", e)
+                        null
+                    }
+                }?.sortedByDescending { it.timestampMillis } ?: emptyList()
+
                 trySend(lista)
             }
 

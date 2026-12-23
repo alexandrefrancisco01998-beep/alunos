@@ -153,7 +153,7 @@ fun PerfilScreen(
     val perfilAtivo by perfilViewModel.perfilAtivo.collectAsState()
     LaunchedEffect(perfilAtivo?.codigoAluno) {
         perfilAtivo?.codigoAluno?.let { codigo ->
-            if (codigo != codigoAluno) notificacoesViewModel.iniciar(codigo)
+            notificacoesViewModel.iniciar(codigo)
         }
     }
 
