@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
                     ) { granted ->
                         if (granted) {
                             // Permissão concedida.
-                            // Se desejar, registre o token FCM aqui.
+                            // sSe desejar, registre o token FCM aqui.
                         }
                     }
 
