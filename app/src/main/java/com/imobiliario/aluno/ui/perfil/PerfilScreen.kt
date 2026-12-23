@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,11 +29,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -385,6 +388,121 @@ fun PerfilScreen(
     }
 }
 
+@Composable
+private fun CarrosselProfessores(
+    professores: List<String>,
+    professorSelecionado: String?,
+    onSelecionarProfessor: (String?) -> Unit
+) {
+    if (professores.isEmpty()) return
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = Spacing.sm)
+    ) {
+        Text(
+            text = "Professores",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal, vertical = 2.dp)
+        )
+
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = Spacing.screenHorizontal),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = Spacing.xs)
+        ) {
+            item {
+                val todosSelecionados = professorSelecionado == null
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onSelecionarProfessor(null) }
+                        .padding(2.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (todosSelecionados)
+                            MaterialTheme.colorScheme.primary
+                        else
+                            MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            Icon(
+                                imageVector = Icons.Filled.AccountCircle,
+                                contentDescription = "Todos",
+                                tint = if (todosSelecionados)
+                                    MaterialTheme.colorScheme.onPrimary
+                                else
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Todos",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (todosSelecionados) FontWeight.Bold else FontWeight.Normal,
+                        color = if (todosSelecionados) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            items(professores) { prof ->
+                val selecionado = professorSelecionado == prof
+                val nomeCurto = prof.trim().split(" ").firstOrNull() ?: prof
+                val inicial = nomeCurto.take(1).uppercase()
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onSelecionarProfessor(if (selecionado) null else prof) }
+                        .padding(2.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (selecionado)
+                            MaterialTheme.colorScheme.primaryContainer
+                        else
+                            MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = if (selecionado) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            Text(
+                                text = inicial.ifEmpty { "P" },
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selecionado)
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                else
+                                    MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = nomeCurto.take(10),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selecionado) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Conteúdo: Início
 // ---------------------------------------------------------------------------
@@ -394,14 +512,21 @@ private fun InicioContent(
     termoPesquisa: String,
     onAbrirDetalhes: (DisciplinaComNotas) -> Unit
 ) {
-    val disciplinasFiltradas = remember(state.dados.disciplinas, termoPesquisa) {
-        if (termoPesquisa.isBlank()) state.dados.disciplinas
-        else state.dados.disciplinas.filter {
-            it.nomeDisciplina.contains(termoPesquisa, ignoreCase = true)
+    var professorFiltro by remember { mutableStateOf<String?>(null) }
+
+    val professoresUnicos = remember(state.dados.disciplinas) {
+        state.dados.disciplinas.mapNotNull { it.professor.takeIf { p -> p.isNotBlank() && p != "—" } }.distinct()
+    }
+
+    val disciplinasFiltradas = remember(state.dados.disciplinas, termoPesquisa, professorFiltro) {
+        state.dados.disciplinas.filter { d ->
+            val passaTexto = termoPesquisa.isBlank() || d.nomeDisciplina.contains(termoPesquisa, ignoreCase = true)
+            val passaProf = professorFiltro == null || d.professor.equals(professorFiltro, ignoreCase = true)
+            passaTexto && passaProf
         }
     }
 
-    val pesquisaAtiva = termoPesquisa.isNotBlank()
+    val pesquisaAtiva = termoPesquisa.isNotBlank() || professorFiltro != null
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -438,6 +563,16 @@ private fun InicioContent(
             }
         }
 
+        if (professoresUnicos.isNotEmpty()) {
+            item {
+                CarrosselProfessores(
+                    professores = professoresUnicos,
+                    professorSelecionado = professorFiltro,
+                    onSelecionarProfessor = { professorFiltro = it }
+                )
+            }
+        }
+
         if (disciplinasFiltradas.isEmpty()) {
             item {
                 Column(
@@ -461,7 +596,7 @@ private fun InicioContent(
                     )
                     Spacer(Modifier.height(Spacing.xs))
                     Text(
-                        if (pesquisaAtiva) "Tente pesquisar com outro nome de disciplina."
+                        if (pesquisaAtiva) "Tente selecionar outro professor ou termo de pesquisa."
                         else "Assim que as notas forem lançadas, as disciplinas aparecem aqui.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -498,6 +633,17 @@ private fun NotificacoesContent(
     onMostrarMenuChange: (Boolean) -> Unit,
     onMarcarTodasLidas: () -> Unit
 ) {
+    var professorFiltro by remember { mutableStateOf<String?>(null) }
+
+    val professoresUnicos = remember(notificacoes) {
+        notificacoes.mapNotNull { it.professorNome.takeIf { p -> p.isNotBlank() && p != "—" && p != "Sistema Pauta" } }.distinct()
+    }
+
+    val notificacoesFiltradas = remember(notificacoes, professorFiltro) {
+        if (professorFiltro == null) notificacoes
+        else notificacoes.filter { it.professorNome.equals(professorFiltro, ignoreCase = true) }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.xl)
@@ -549,6 +695,16 @@ private fun NotificacoesContent(
             }
         }
 
+        if (professoresUnicos.isNotEmpty()) {
+            item {
+                CarrosselProfessores(
+                    professores = professoresUnicos,
+                    professorSelecionado = professorFiltro,
+                    onSelecionarProfessor = { professorFiltro = it }
+                )
+            }
+        }
+
         when {
             carregando -> item {
                 Box(
@@ -560,7 +716,7 @@ private fun NotificacoesContent(
                     CircularProgressIndicator(strokeWidth = 3.dp)
                 }
             }
-            notificacoes.isEmpty() -> item {
+            notificacoesFiltradas.isEmpty() -> item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -575,9 +731,29 @@ private fun NotificacoesContent(
                     )
                     Spacer(Modifier.height(Spacing.sm + 4.dp))
                     Text(
-                        "Nenhuma notificação por aqui",
+                        if (professorFiltro != null) "Nenhuma notificação deste professor" else "Nenhuma notificação por aqui",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium
+                    )
+                    Spacer(Modifier.height(Spacing.xs))
+                    Text(
+                        "Você será avisado quando uma nova nota for lançada",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            else -> items(notificacoesFiltradas, key = { it.id }) { notificacao ->
+                NotificacaoItem(
+                    notificacao = notificacao,
+                    onClick = { onToggleLida(notificacao) },
+                    onDeletar = { onDeletar(notificacao) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.screenHorizontal - 4.dp, vertical = Spacing.xs)
+                        .animateItem()
+                )
                     )
                     Spacer(Modifier.height(Spacing.xs))
                     Text(
