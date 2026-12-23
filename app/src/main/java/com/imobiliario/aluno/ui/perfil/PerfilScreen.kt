@@ -516,218 +516,196 @@ private fun NotificacoesContent(
     onMarcarTodasLidas: () -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.md),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Notificações",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Box {
-                    Surface(
-                        onClick = { onMostrarMenuChange(true) },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Icon(
-                                Icons.Filled.DoneAll,
-                                contentDescription = "Mais opções",
-                                tint = if (notificacoes.isEmpty())
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                else
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = mostrarMenu,
-                        onDismissRequest = { onMostrarMenuChange(false) }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Marcar todas como lidas") },
-                            onClick = {
-                                onMostrarMenuChange(false)
-                                onMarcarTodasLidas()
-                            }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.md),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Notificações",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Box {
+                Surface(
+                    onClick = { onMostrarMenuChange(true) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            Icons.Filled.DoneAll,
+                            contentDescription = "Mais opções",
+                            tint = if (notificacoes.isEmpty())
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                            else
+                                MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-            }
-
-
-    LazyColumn(
-        modifier = Modifier.weight(1f).fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = Spacing.xl)
-    ) {
-        when {
-            carregando -> item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.xl),
-                    contentAlignment = Alignment.Center
+                DropdownMenu(
+                    expanded = mostrarMenu,
+                    onDismissRequest = { onMostrarMenuChange(false) }
                 ) {
-                    CircularProgressIndicator(strokeWidth = 3.dp)
-                }
-            }
-            notificacoes.isEmpty() -> item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.xl),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        Icons.Filled.NotificationsNone,
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                    Spacer(Modifier.height(Spacing.sm + 4.dp))
-                    Text(
-                        "Nenhuma notificação por aqui",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(
-                        "Você será avisado quando uma nova nota for lançada",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                    DropdownMenuItem(
+                        text = { Text("Marcar todas como lidas") },
+                        onClick = {
+                            onMostrarMenuChange(false)
+                            onMarcarTodasLidas()
+                        }
                     )
                 }
             }
-            else -> items(notificacoes, key = { it.id }) { notificacao ->
-                NotificacaoItem(
-                    notificacao = notificacao,
-                    onClick = { onToggleLida(notificacao) },
-                    onDeletar = { onDeletar(notificacao) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.screenHorizontal - 4.dp, vertical = Spacing.xs)
-                        .animateItem()
-                )
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = Spacing.xl)
+        ) {
+            when {
+                carregando -> item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.xl),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(strokeWidth = 3.dp)
+                    }
+                }
+                notificacoes.isEmpty() -> item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.xl),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Filled.NotificationsNone,
+                            contentDescription = null,
+                            modifier = Modifier.size(56.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                        Spacer(Modifier.height(Spacing.sm + 4.dp))
+                        Text(
+                            "Nenhuma notificação por aqui",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            "Você será avisado quando uma nova nota for lançada",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+                else -> items(notificacoes, key = { it.id }) { notificacao ->
+                    NotificacaoItem(
+                        notificacao = notificacao,
+                        onClick = { onToggleLida(notificacao) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.xs)
+                            .animateItem()
+                    )
+                }
             }
         }
     }
-    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NotificacaoItem(
     notificacao: NotificacaoNota,
     onClick: () -> Unit,
-    onDeletar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) { onDeletar(); true } else false
-        }
-    )
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        backgroundContent = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
-                    .padding(horizontal = Spacing.lg - 4.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Icon(Icons.Filled.Delete, contentDescription = "Deletar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+    Card(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
-                .clickable(onClick = onClick)
+                .padding(Spacing.md)
         ) {
-            Column(Modifier.padding(vertical = Spacing.md, horizontal = 4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Turma ${notificacao.turmaNome}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = when (notificacao.tipo) {
-                                TipoNotificacao.NOTA_LANCADA -> Icons.AutoMirrored.Filled.Assignment
-                                TipoNotificacao.NOTA_ALTERADA -> Icons.Filled.Edit
-                                TipoNotificacao.NOTA_DELETADA -> Icons.Filled.Delete
-                            },
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                    Spacer(Modifier.width(Spacing.sm + 4.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Turma ${notificacao.turmaNome}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(
-                            formatarDataHora(notificacao.timestampMillis),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = formatarDataHora(notificacao.timestampMillis),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     if (!notificacao.lida) {
-                        Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                        )
                     }
                 }
-                Spacer(Modifier.height(Spacing.sm + 4.dp))
-                Text(
-                    text = buildAnnotatedString {
-                            val quem = notificacao.professorNome.ifBlank { null }
-                            if (quem != null) {
-                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(quem) }
-                                append(" ")
-                            } else {
-                                append("O professor ")
-                            }
-                            val acao = when (notificacao.tipo) {
-                                TipoNotificacao.NOTA_LANCADA -> "lançou nota"
-                                TipoNotificacao.NOTA_ALTERADA -> "atualizou a nota"
-                                TipoNotificacao.NOTA_DELETADA -> "removeu a nota"
-                            }
-                            append(acao)
+            }
 
-                            val campoStr = notificacao.nomeCampoFormatado
-                            if (campoStr.isNotBlank()) {
-                                append(" de ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(campoStr) }
-                            }
+            Spacer(Modifier.height(Spacing.xs + 2.dp))
 
-                            if (notificacao.valorNota.isNotBlank() && notificacao.tipo != TipoNotificacao.NOTA_DELETADA) {
-                                append(" (")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${notificacao.valorNota} v.") }
-                                append(")")
-                            }
+            Text(
+                text = buildAnnotatedString {
+                    val quem = notificacao.professorNome.ifBlank { null }
+                    if (quem != null) {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(quem) }
+                        append(" ")
+                    } else {
+                        append("O professor ")
+                    }
+                    val acao = when (notificacao.tipo) {
+                        TipoNotificacao.NOTA_LANCADA -> "lançou nota"
+                        TipoNotificacao.NOTA_ALTERADA -> "atualizou a nota"
+                        TipoNotificacao.NOTA_DELETADA -> "removeu a nota"
+                    }
+                    append(acao)
 
-                            append(" em ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(notificacao.disciplina) }
-                        },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.alpha(if (notificacao.lida) 0.6f else 1f)
-                )
-                Spacer(Modifier.height(Spacing.md))
-                OutlinedButton(
-                    onClick = onClick,
-                    shape = RoundedCornerShape(14.dp),
+                    val campoStr = notificacao.nomeCampoFormatado
+                    if (campoStr.isNotBlank()) {
+                        append(" de ")
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(campoStr) }
+                    }
+
+                    if (notificacao.valorNota.isNotBlank() && notificacao.tipo != TipoNotificacao.NOTA_DELETADA) {
+                        append(" (")
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${notificacao.valorNota} v.") }
+                        append(")")
+                    }
+
+                    append(" em ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(notificacao.disciplina) }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.alpha(if (notificacao.lida) 0.6f else 1f)
+            )
+        }
+    }
+}
                     border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Icon(
