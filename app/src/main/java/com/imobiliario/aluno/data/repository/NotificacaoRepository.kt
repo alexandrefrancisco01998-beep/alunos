@@ -34,6 +34,9 @@ class NotificacaoRepository(
             .addSnapshotListener { snapshot, erro ->
                 if (erro != null) {
                     Log.e("NotificacaoRepository", "Erro ao observar notificações: ${erro.message}", erro)
+                    // Sai do "a carregar" e permite assinar de novo depois.
+                    trySend(emptyList())
+                    close()
                     return@addSnapshotListener
                 }
                 val lista = snapshot?.documents?.mapNotNull { doc ->

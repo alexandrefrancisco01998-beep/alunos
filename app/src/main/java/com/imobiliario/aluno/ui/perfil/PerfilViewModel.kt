@@ -12,16 +12,12 @@ import com.imobiliario.aluno.data.repository.AlunoRepository
 import com.imobiliario.aluno.data.repository.AuthRepository
 import com.imobiliario.aluno.data.repository.ConsultaErro
 import com.imobiliario.aluno.data.repository.ConsultaResult
-import com.imobiliario.aluno.data.repository.NotificacaoRepository
 import com.imobiliario.aluno.data.repository.NotasTempoRealRepository
 import com.imobiliario.aluno.data.repository.comNotasTempoReal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -40,10 +36,10 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     private val database = AppDatabase.getDatabase(application)
     private val repository = AlunoRepository()
     private val authRepository = AuthRepository(application)
-    private val notificacaoRepository = NotificacaoRepository()
     private val notasTempoRealRepository = NotasTempoRealRepository()
     private val fcmTokenRepository = com.imobiliario.aluno.data.repository.FcmTokenRepository()
     private var listenerNotas: NotasTempoRealRepository.Listener? = null
+    private var jobCarregar: kotlinx.coroutines.Job? = null
 
     private val _uiState = MutableStateFlow<PerfilUiState>(PerfilUiState.Carregando)
     val uiState: StateFlow<PerfilUiState> = _uiState.asStateFlow()
@@ -72,29 +68,6 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /**
-     * Contagem de não lidas derivada da MESMA fonte que a tela de
-     * Notificações usa (Firestore, via [NotificacaoRepository]) — antes
-     * vinha de uma contagem separada em Room que nunca era atualizada
-     * pelo mesmo caminho que populava a lista, então o número do badge
-     * podia ficar preso ou incoerente com o que a lista realmente
-     * mostrava. Reage à troca de aluno através de [perfilAtivo].
-     */
-    val notificacoesNaoLidas: StateFlow<Int> by lazy {
-        perfilAtivo
-            .flatMapLatest { perfil ->
-                val codigo = perfil?.codigoAluno
-                if (codigo.isNullOrBlank()) {
-                    flowOf(0)
-                } else {
-                    notificacaoRepository.observarPorAluno(codigo).map { lista ->
-                        lista.count { !it.lida }
-                    }
-                }
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-    }
-
-    /**
      * URL da foto de perfil do usuário autenticado, quando existir.
      * Vem direto do FirebaseUser: para login via Google, o Firebase já
      * preenche `photoUrl` com a foto pública da conta Google usada no
@@ -116,17 +89,12 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { fcmTokenRepository.registrarTokenAtual() }
         if (codigoAluno == codigo && _uiState.value !is PerfilUiState.Erro) return
         codigoAluno = codigo
+        // Troca de aluno: cancela tudo do anterior antes de carregar o novo.
+        jobCarregar?.cancel()
         listenerNotas?.remover()
-        listenerNotas = notasTempoRealRepository.observar(codigo) { notas ->
-            viewModelScope.launch {
-                val atual = _uiState.value as? PerfilUiState.Sucesso ?: return@launch
-                if (codigoAluno != codigo) return@launch
-                val dadosAtualizados = atual.dados.comNotasTempoReal(notas)
-                _uiState.value = atual.copy(dados = dadosAtualizados, offline = false)
-                database.disciplinaDao().substituir(codigo, dadosAtualizados.disciplinas.paraCache(codigo))
-            }
-        }
-        viewModelScope.launch {
+        listenerNotas = null
+        _uiState.value = PerfilUiState.Carregando
+        jobCarregar = viewModelScope.launch {
             val perfil = database.perfilAlunoDao().getPerfilPorCodigo(codigo)
             if (perfil == null) {
                 _uiState.value = PerfilUiState.Erro("Perfil não encontrado.")
@@ -161,18 +129,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                     // que o professor lança a nota — fonte única, sem
                     // depender deste dispositivo já ter aberto o app antes.
                     database.disciplinaDao().substituir(codigo, dados.disciplinas.paraCache(codigo))
-                    // A consulta inicial também cria o vínculo do encarregado. Reabre
-                    // a assinatura para receber as próximas alterações imediatamente.
-                    listenerNotas?.remover()
-                    listenerNotas = notasTempoRealRepository.observar(codigo) { notas ->
-                        viewModelScope.launch {
-                            val atual = _uiState.value as? PerfilUiState.Sucesso ?: return@launch
-                            if (codigoAluno != codigo) return@launch
-                            val atualizado = atual.dados.comNotasTempoReal(notas)
-                            _uiState.value = atual.copy(dados = atualizado, offline = false)
-                            database.disciplinaDao().substituir(codigo, atualizado.disciplinas.paraCache(codigo))
-                        }
-                    }
+                    observarNotas(codigo)
                 }
                 is ConsultaResult.Erro -> {
                     if (resultado.tipo == ConsultaErro.NAO_AUTENTICADO) {
@@ -187,6 +144,8 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                         }
                         return@launch
                     }
+                    // Sem rede/servidor: o listener sincroniza quando a ligação voltar.
+                    observarNotas(codigo)
 
                     // Demais falhas (rede, servidor): se não havia nada em
                     // cache, mostra ao menos o perfil salvo com lista vazia
@@ -203,6 +162,24 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                         _uiState.value = PerfilUiState.Sucesso(perfil, dadosOffline, offline = true)
                     }
                 }
+            }
+        }
+    }
+
+    /** Uma única assinatura, aberta depois da consulta (que cria o vínculo). */
+    private fun observarNotas(codigo: String) {
+        listenerNotas?.remover()
+        listenerNotas = notasTempoRealRepository.observar(codigo) { notas ->
+            viewModelScope.launch {
+                val atual = _uiState.value as? PerfilUiState.Sucesso ?: return@launch
+                if (codigoAluno != codigo) return@launch
+                val dados = atual.dados.comNotasTempoReal(notas)
+                if (dados == atual.dados) {
+                    if (atual.offline && notas.isNotEmpty()) _uiState.value = atual.copy(offline = false)
+                    return@launch // nada mudou: não regrava o Room
+                }
+                _uiState.value = atual.copy(dados = dados, offline = false)
+                database.disciplinaDao().substituir(codigo, dados.disciplinas.paraCache(codigo))
             }
         }
     }
@@ -234,11 +211,14 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
      * (a query já filtra por uid).
      */
     fun sairDaConta(aoConcluir: () -> Unit) {
+        jobCarregar?.cancel()
         listenerNotas?.remover()
         listenerNotas = null
         viewModelScope.launch {
             database.perfilAlunoDao().apagarTodosPerfis()
             database.disciplinaDao().apagarTodas()
+            // Sem isto o aparelho continua a receber notas da conta anterior.
+            fcmTokenRepository.apagarToken()
             authRepository.sair()
             aoConcluir()
         }

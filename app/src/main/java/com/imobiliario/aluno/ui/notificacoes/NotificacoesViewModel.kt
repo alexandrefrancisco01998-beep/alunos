@@ -35,6 +35,7 @@ class NotificacoesViewModel(
 
     fun iniciar(codigo: String) {
         if (codigoAluno == codigo && jobObservacao?.isActive == true) return
+        if (codigoAluno != codigo) _notificacoes.value = emptyList()
         codigoAluno = codigo
         _carregando.value = true
 

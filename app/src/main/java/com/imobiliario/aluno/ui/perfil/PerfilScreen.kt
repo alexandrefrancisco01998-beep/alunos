@@ -157,16 +157,11 @@ fun PerfilScreen(
     perfilViewModel: PerfilViewModel = viewModel(),
     notificacoesViewModel: NotificacoesViewModel = viewModel()
 ) {
-    LaunchedEffect(codigoAluno) {
-        perfilViewModel.carregar(codigoAluno)
-        notificacoesViewModel.iniciar(codigoAluno)
-    }
-
     val perfilAtivo by perfilViewModel.perfilAtivo.collectAsState()
-    LaunchedEffect(perfilAtivo?.codigoAluno) {
-        perfilAtivo?.codigoAluno?.let { codigo ->
-            notificacoesViewModel.iniciar(codigo)
-        }
+    val codigoAtual = perfilAtivo?.codigoAluno ?: codigoAluno
+    LaunchedEffect(codigoAtual) {
+        perfilViewModel.carregar(codigoAtual)
+        notificacoesViewModel.iniciar(codigoAtual)
     }
 
     val perfisSalvos by perfilViewModel.perfisSalvos.collectAsState()
@@ -174,8 +169,8 @@ fun PerfilScreen(
     var mostrarAdicionarAluno by remember { mutableStateOf(false) }
 
     val uiState by perfilViewModel.uiState.collectAsState()
-    val naoLidas by perfilViewModel.notificacoesNaoLidas.collectAsState()
     val notificacoes by notificacoesViewModel.notificacoes.collectAsState()
+    val naoLidas = notificacoes.count { !it.lida }
     val notifCarregando by notificacoesViewModel.carregando.collectAsState()
 
     var abaAtiva by remember { mutableStateOf(Aba.INICIO) }
@@ -265,12 +260,6 @@ fun PerfilScreen(
                             BadgedBox(badge = { if (naoLidas > 0) Badge { Text(if (naoLidas > 99) "99+" else "$naoLidas") } }) {
                                 Icon(Icons.Filled.Notifications, contentDescription = "Notificações", tint = Color(0xFFFF86D0))
                             }
-                        }
-                        Box(modifier = Modifier.padding(end = Spacing.xs)) {
-                            PerfilAvatarButton(
-                                fotoUrl = perfilViewModel.fotoPerfilUrl,
-                                onClick = {}
-                            )
                         }
                     }
                 )
@@ -383,6 +372,7 @@ fun PerfilScreen(
                 perfis = perfisSalvos,
                 onSelecionar = { perfil ->
                     mostrarSeletorAluno = false
+                    abaAtiva = Aba.INICIO
                     perfilViewModel.ativarPerfil(perfil.codigoAluno)
                 },
                 onAdicionarOutro = {
@@ -396,7 +386,10 @@ fun PerfilScreen(
         if (mostrarAdicionarAluno) {
             AdicionarAlunoSheet(
                 onDismiss = { mostrarAdicionarAluno = false },
-                onAlunoAtivado = { mostrarAdicionarAluno = false }
+                onAlunoAtivado = {
+                    abaAtiva = Aba.INICIO
+                    mostrarAdicionarAluno = false
+                }
             )
         }
     }
@@ -786,6 +779,29 @@ private fun DetalhesContent(
         if (mts.isEmpty()) null else (mts.sum() / mts.size).roundToInt()
     }
 
+    // Meta da AT: MT = round((2 × MACS + AT) / 3) >= 10  =>  AT >= 28,5 - 2 × MACS.
+    // Só no trimestre mais recente que tem MACS e ainda não tem AT nem MT.
+    val meta: Pair<String, String>? = remember(notas) {
+        val i = (2 downTo 0).firstOrNull { t ->
+            val b = t * 6
+            fVal(b + 3) != null || (b..b + 2).any { fVal(it) != null }
+        } ?: return@remember null
+        val base = i * 6
+        if (fVal(base + 4) != null || fVal(base + 5) != null) return@remember null
+        val acs = listOfNotNull(fVal(base), fVal(base + 1), fVal(base + 2))
+        val salva = fVal(base + 3)
+        val macs = salva ?: acs.average().toFloat()
+        val precisa = kotlin.math.ceil((28.5f - 2f * macs) * 10f - 0.01f) / 10f
+        val titulo = "Meta para a AT · ${i + 1}º trimestre"
+        var texto = when {
+            precisa <= 0f -> "A média 10 neste trimestre já está garantida."
+            precisa > 20f -> "Neste trimestre já não é possível chegar a 10, mas cada ponto na AT ajuda a média final."
+            else -> "Precisa de pelo menos ${fmtNota(precisa)} na AT para fechar o trimestre com 10."
+        }
+        if (salva == null && acs.size < 3) texto += " Valor provisório: ainda faltam notas de ACS."
+        titulo to texto
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = Spacing.screenHorizontal, vertical = Spacing.md),
@@ -894,6 +910,17 @@ private fun DetalhesContent(
                 }
             }
         }
+        }
+        meta?.let { (titulo, texto) ->
+            item {
+                Card(shape = MaterialTheme.shapes.medium) {
+                    Column(Modifier.fillMaxWidth().padding(Spacing.md)) {
+                        Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(texto, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
         }
         item {
             val cor = when {
@@ -1044,11 +1071,7 @@ private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, 
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm + 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = CircleShape, color = visual.corFundo, modifier = Modifier.size(48.dp)) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(imageVector = visual.icone, contentDescription = null, tint = visual.corIcone, modifier = Modifier.size(24.dp))
-                }
-            }
+            Icon(imageVector = visual.icone, contentDescription = null, tint = visual.corIcone, modifier = Modifier.size(32.dp))
             Spacer(Modifier.width(Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1136,19 +1159,6 @@ private fun MenuHamburguerCabecalho(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
-        }
-    }
-}
-
-@Composable
-private fun PerfilAvatarButton(fotoUrl: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = modifier.size(40.dp)) {
-        if (fotoUrl != null) {
-            AsyncImage(model = fotoUrl, contentDescription = "Conta", modifier = Modifier.fillMaxSize())
-        } else {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(imageVector = Icons.Filled.AccountCircle, contentDescription = "Conta", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
-            }
         }
     }
 }
