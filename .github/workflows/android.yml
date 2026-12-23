@@ -1,3 +1,4 @@
+
 name: Android Build
 
 on:
@@ -19,8 +20,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # ==========================================
+      # BAIXAR CÓDIGO
+      # ==========================================
+
       - name: Baixar código
         uses: actions/checkout@v4
+
+      # ==========================================
+      # CONFIGURAR JAVA E GRADLE
+      # ==========================================
 
       - name: Configurar JDK
         uses: actions/setup-java@v5
@@ -35,12 +44,27 @@ jobs:
       - name: Dar permissão ao Gradle
         run: chmod +x ./gradlew
 
+      # ==========================================
+      # RESTAURAR KEYSTORE
+      # ==========================================
+
       - name: Restaurar keystore
         if: github.event_name == 'push'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERRO: KEYSTORE_BASE64 não configurado."
+            exit 1
+          fi
+
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pauta.jks"
+
+          test -s "$RUNNER_TEMP/pauta.jks"
+
+      # ==========================================
+      # CONFIGURAR ASSINATURA
+      # ==========================================
 
       - name: Configurar assinatura
         if: github.event_name == 'push'
@@ -49,19 +73,29 @@ jobs:
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          printf "\n" >> "$GITHUB_WORKSPACE/gradle.properties"
+          if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "ERRO: Secrets de assinatura incompletos."
+            exit 1
+          fi
+
           {
+            echo ""
             echo "RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks"
             echo "RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
             echo "RELEASE_KEY_ALIAS=$KEY_ALIAS"
             echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_WORKSPACE/gradle.properties"
 
-      - name: Compilar APK Release
+      # ==========================================
+      # COMPILAR APK
+      # ==========================================
+
+      - name: Compilar APK
         id: build
         continue-on-error: true
+        shell: bash
         run: |
-          set +e
+          set -o pipefail
 
           if [ "${{ github.event_name }}" = "push" ]; then
             ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
@@ -69,46 +103,14 @@ jobs:
             ./gradlew assembleDebug --no-daemon 2>&1 | tee build.log
           fi
 
-          EXIT_CODE=${PIPESTATUS[0]}
-
-          if [ "$EXIT_CODE" -ne 0 ]; then
-            echo ""
-            echo "========================================"
-            echo "BUILD ANDROID FALHOU"
-            echo "========================================"
-
-            grep -E \
-              'What went wrong:|Execution failed for task|e: |error:|ERROR|FAILURE:|Caused by:' \
-              build.log | head -20 || true
-
-            exit "$EXIT_CODE"
-          fi
-
-      - name: Guardar APK
-        if: steps.build.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-${{ github.event_name == 'push' && 'release' || 'debug' }}
-          path: app/build/outputs/apk/**/*.apk
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Criar GitHub Release
-        if: steps.build.outcome == 'success' && github.event_name == 'push'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: APK Build ${{ github.run_number }}
-          files: app/build/outputs/apk/release/*.apk
-          generate_release_notes: true
-
-      # ============================================================
+      # ==========================================
       # EXTRAIR ERRO
-      # ============================================================
+      # ==========================================
 
       - name: Extrair erro para notificação
         id: error_log
         if: steps.build.outcome == 'failure' && github.event_name == 'push'
+        shell: bash
         run: |
           ERROR_MSG=$(grep -E \
             'What went wrong:|Execution failed for task|e: |error:|ERROR|FAILURE:|Caused by:' \
@@ -124,31 +126,67 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
-      # ============================================================
-      # TELEGRAM - SUCESSO
-      # ============================================================
+      # ==========================================
+      # GUARDAR APK
+      # ==========================================
 
+      - name: Guardar APK
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ github.event_name == 'push' && 'release' || 'debug' }}
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      # ==========================================
+      # CRIAR GITHUB RELEASE
+      # ==========================================
+
+      - name: Criar GitHub Release
+        if: steps.build.outcome == 'success' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: APK Build ${{ github.run_number }}
+          files: app/build/outputs/apk/release/**/*.apk
+          generate_release_notes: true
+
+      # ==========================================
+      # TELEGRAM - DIAGNÓSTICO
+      # ==========================================
 
       - name: Diagnosticar Telegram
+        if: github.event_name == 'push'
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: "9187086747:AAFwdCpyTdqqKC9GYerK0hAkYiqWrCRfk8U"
+          TELEGRAM_CHAT_ID: "9187086747"
         run: |
-          RESPONSE=$(curl -sS \
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "ERRO: Token Telegram não configurado."
+            exit 1
+          fi
+
+          RESPONSE=$(curl --silent --show-error \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe")
 
-          echo "Resposta getMe:"
           echo "$RESPONSE" | jq '{
             ok: .ok,
-            error_code: .error_code,
-            description: .description,
-            bot_username: .result.username
+            bot_username: .result.username,
+            description: .description
           }'
+
+          echo "$RESPONSE" | jq -e '.ok == true' > /dev/null
+
+      # ==========================================
+      # TELEGRAM - SUCESSO
+      # ==========================================
 
       - name: Notificação Telegram - Sucesso
         if: steps.build.outcome == 'success' && github.event_name == 'push'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: "9187086747"
         run: |
           TELEGRAM_TEXT="✅ BUILD CONCLUÍDO COM SUCESSO!
 
@@ -160,68 +198,56 @@ jobs:
 
           📲 APK será enviado em anexo."
 
-          RESPONSE=$(curl --silent --show-error -w "\n%{http_code}" \
+          RESPONSE=$(curl --silent --show-error \
             -X POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "text=${TELEGRAM_TEXT}")
 
-          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
-          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$RESPONSE" | jq -e '.ok == true' > /dev/null
 
-          if [ "$HTTP_CODE" -ge 400 ]; then
-            echo "❌ Erro ao enviar mensagem para o Telegram (HTTP $HTTP_CODE):"
-            echo "$BODY"
-            exit 1
-          fi
+          echo "Mensagem enviada com sucesso."
 
-      # ============================================================
+      # ==========================================
       # TELEGRAM - ENVIAR APK
-      # ============================================================
+      # ==========================================
 
       - name: Enviar APK para Telegram
         if: steps.build.outcome == 'success' && github.event_name == 'push'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: "9187086747"
         run: |
           APK_PATH=$(find app/build/outputs/apk/release \
             -type f -name "*.apk" | head -1)
 
           if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
-            echo "❌ APK NÃO ENCONTRADO!"
+            echo "ERRO: APK não encontrado."
             exit 1
           fi
 
-          echo "📦 APK encontrado: $APK_PATH"
+          echo "APK encontrado: $APK_PATH"
 
-          RESPONSE=$(curl --silent --show-error -w "\n%{http_code}" \
+          RESPONSE=$(curl --silent --show-error \
             -X POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
             -F "chat_id=${TELEGRAM_CHAT_ID}" \
             -F "document=@${APK_PATH}" \
             -F "caption=📲 Aluno App | Build #${{ github.run_number }} | Release")
 
-          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
-          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$RESPONSE" | jq -e '.ok == true' > /dev/null
 
-          if [ "$HTTP_CODE" -ge 400 ]; then
-            echo "❌ Erro ao enviar APK para o Telegram (HTTP $HTTP_CODE):"
-            echo "$BODY"
-            exit 1
-          fi
+          echo "APK enviado para Telegram."
 
-          echo "✅ APK ENVIADO PARA TELEGRAM!"
-
-      # ============================================================
+      # ==========================================
       # TELEGRAM - FALHA
-      # ============================================================
+      # ==========================================
 
       - name: Notificação Telegram - Falha
         if: steps.build.outcome == 'failure' && github.event_name == 'push'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: "9187086747"
           ERROR_MSG: ${{ steps.error_log.outputs.error_msg }}
         run: |
           if [ -z "$ERROR_MSG" ]; then
@@ -243,20 +269,17 @@ jobs:
           🔗 Detalhes:
           ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
 
-          RESPONSE=$(curl --silent --show-error -w "\n%{http_code}" \
+          RESPONSE=$(curl --silent --show-error \
             -X POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "text=${TELEGRAM_TEXT}")
 
-          HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
-          BODY=$(echo "$RESPONSE" | sed '$d')
+          echo "$RESPONSE" | jq -e '.ok == true' > /dev/null
 
-          if [ "$HTTP_CODE" -ge 400 ]; then
-            echo "❌ Erro ao enviar mensagem de falha para o Telegram (HTTP $HTTP_CODE):"
-            echo "$BODY"
-            exit 1
-          fi
+      # ==========================================
+      # FALHA RESUMIDA
+      # ==========================================
 
       - name: Falha resumida
         if: steps.build.outcome == 'failure'
