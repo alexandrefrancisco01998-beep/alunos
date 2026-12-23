@@ -128,6 +128,22 @@ jobs:
       # TELEGRAM - SUCESSO
       # ============================================================
 
+
+      - name: Diagnosticar Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          RESPONSE=$(curl -sS \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe")
+
+          echo "Resposta getMe:"
+          echo "$RESPONSE" | jq '{
+            ok: .ok,
+            error_code: .error_code,
+            description: .description,
+            bot_username: .result.username
+          }'
+
       - name: Notificação Telegram - Sucesso
         if: steps.build.outcome == 'success' && github.event_name == 'push'
         env:
