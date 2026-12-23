@@ -151,7 +151,7 @@ jobs:
             --data-urlencode "text=${TELEGRAM_TEXT}"
 
       # ============================================================
-      # TELEGRAM - ENVIAR APK
+      # TELEGRAM - ENVIAR APKk
       # ============================================================
 
       - name: Enviar APK para Telegram
