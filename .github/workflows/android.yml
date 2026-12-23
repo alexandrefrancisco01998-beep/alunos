@@ -49,7 +49,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          echo "" >> "$GITHUB_WORKSPACE/gradle.properties"
+          printf "\n" >> "$GITHUB_WORKSPACE/gradle.properties"
           {
             echo "RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks"
             echo "RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
