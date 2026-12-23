@@ -1,22 +1,10 @@
 package com.imobiliario.aluno.ui.notificacoes
 
-
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
-
-/**
- * Notificação de nota. Fonte da verdade é o Firestore, na coleção
- * top-level notificacoesAluno/{id} — não é mais subcoleção de users/{uid}
- * (mais leve para carregar/mostrar, sem depender do doc do usuário) e não
- * existe cópia local em Room. Continua visível mesmo depois de lida; só
- * some se o usuário deletar.
- *
- * O construtor sem-args e os vars são exigidos pelo Firestore para
- * desserialização automática via toObject().
- */
 data class NotificacaoNota(
     @DocumentId
     val id: String = "",
@@ -42,6 +30,9 @@ data class NotificacaoNota(
     @get:PropertyName("tipo") @set:PropertyName("tipo")
     var tipoStr: String = "NOTA_ALTERADA",
 
+    @get:PropertyName("campo") @set:PropertyName("campo")
+    var campo: String = "",
+
     @get:PropertyName("valorNota") @set:PropertyName("valorNota")
     var valorNota: String = "",
 
@@ -55,7 +46,32 @@ data class NotificacaoNota(
     val tipo: TipoNotificacao
         get() = runCatching { TipoNotificacao.valueOf(tipoStr) }.getOrDefault(TipoNotificacao.NOTA_ALTERADA)
 
-    /** Epoch millis para reaproveitar a UI existente (formatarDataHora espera Long). */
     val timestampMillis: Long
         get() = timestamp?.time ?: 0L
+
+    val nomeCampoFormatado: String
+        get() {
+            val idx = campo.replace("campo_", "").toIntOrNull() ?: return ""
+            return when (idx) {
+                0 -> "1ºACS"
+                1 -> "2ºACS"
+                2 -> "3ºACS"
+                3 -> "MACS"
+                4 -> "AT"
+                5 -> "MT1"
+                6 -> "1ºACS (2º Trim.)"
+                7 -> "2ºACS (2º Trim.)"
+                8 -> "3ºACS (2º Trim.)"
+                9 -> "MACS (2º Trim.)"
+                10 -> "AT (2º Trim.)"
+                11 -> "MT2"
+                12 -> "1ºACS (3º Trim.)"
+                13 -> "2ºACS (3º Trim.)"
+                14 -> "3ºACS (3º Trim.)"
+                15 -> "MACS (3º Trim.)"
+                16 -> "AT (3º Trim.)"
+                17 -> "MT3"
+                else -> ""
+            }
+        }
 }

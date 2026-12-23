@@ -64,6 +64,7 @@ class NotificacaoRepository(
                             disciplina = d["disciplina"] as? String ?: "",
                             professorNome = d["professorNome"] as? String ?: "",
                             tipoStr = tipoStr,
+                            campo = d["campo"]?.toString() ?: "",
                             valorNota = d["valorNota"] as? String ?: "",
                             lida = d["lida"] as? Boolean ?: false,
                             timestamp = dateObj

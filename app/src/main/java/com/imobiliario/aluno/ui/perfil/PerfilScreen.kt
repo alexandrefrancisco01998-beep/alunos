@@ -624,11 +624,11 @@ private fun NotificacaoItem(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.errorContainer, MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
                     .padding(horizontal = Spacing.lg - 4.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                Icon(Icons.Filled.Delete, contentDescription = "Deletar", tint = MaterialTheme.colorScheme.onErrorContainer)
+                Icon(Icons.Filled.Delete, contentDescription = "Deletar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     ) {
@@ -668,16 +668,28 @@ private fun NotificacaoItem(
                                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(quem) }
                                 append(" ")
                             } else {
-                                append("Um professor ")
+                                append("O professor ")
                             }
-                            append(
-                                when (notificacao.tipo) {
-                                    TipoNotificacao.NOTA_LANCADA -> "lançou nota"
-                                    TipoNotificacao.NOTA_ALTERADA -> "atualizou a nota"
-                                    TipoNotificacao.NOTA_DELETADA -> "removeu a nota"
-                                }
-                            )
-                            append(" de ")
+                            val acao = when (notificacao.tipo) {
+                                TipoNotificacao.NOTA_LANCADA -> "lançou nota"
+                                TipoNotificacao.NOTA_ALTERADA -> "atualizou a nota"
+                                TipoNotificacao.NOTA_DELETADA -> "removeu a nota"
+                            }
+                            append(acao)
+
+                            val campoStr = notificacao.nomeCampoFormatado
+                            if (campoStr.isNotBlank()) {
+                                append(" de ")
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(campoStr) }
+                            }
+
+                            if (notificacao.valorNota.isNotBlank() && notificacao.tipo != TipoNotificacao.NOTA_DELETADA) {
+                                append(" (")
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${notificacao.valorNota} v.") }
+                                append(")")
+                            }
+
+                            append(" em ")
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(notificacao.disciplina) }
                         },
                         style = MaterialTheme.typography.bodyMedium,
@@ -705,7 +717,7 @@ private fun NotificacaoItem(
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
-                                .background(MaterialTheme.colorScheme.error, CircleShape)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
                         )
                     }
                 }
