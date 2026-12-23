@@ -47,10 +47,40 @@ class NotasTempoRealRepository(
     }
 }
 
-fun DadosConsultaAluno.comNotasTempoReal(notas: Map<String, DisciplinaComNotas>): DadosConsultaAluno {
-    if (notas.isEmpty()) return this
-    val anteriores = disciplinas.associateBy { it.nomeDisciplina }
-    return copy(disciplinas = notas.values.map { nova ->
-        anteriores[nova.nomeDisciplina]?.let { antiga -> nova.copy(disciplinaId = antiga.disciplinaId) } ?: nova
-    }.sortedBy { it.disciplinaId })
+/**
+ * Mescla as atualizações em tempo real (RTDB) com os dados iniciais da consulta (Firestore):
+ * 1. Preserva as disciplinas existentes que não foram alteradas nesta atualização.
+ * 2. Mescla o mapa de notas de cada disciplina (mantém as notas antigas e atualiza/adiciona as novas do RTDB).
+ * 3. Adiciona disciplinas novas se houver.
+ */
+fun DadosConsultaAluno.comNotasTempoReal(notasTempoReal: Map<String, DisciplinaComNotas>): DadosConsultaAluno {
+    if (notasTempoReal.isEmpty()) return this
+
+    val rtdbPorNome = notasTempoReal.values.associateBy { it.nomeDisciplina.trim().lowercase() }
+
+    val disciplinasAtualizadas = disciplinas.map { discExistente ->
+        val chaveNome = discExistente.nomeDisciplina.trim().lowercase()
+        val discRtdb = rtdbPorNome[chaveNome]
+
+        if (discRtdb != null) {
+            val notasMescladas = discExistente.notas.toMutableMap()
+            notasMescladas.putAll(discRtdb.notas)
+
+            discExistente.copy(
+                professor = if (discRtdb.professor.isNotBlank() && discRtdb.professor != "—") discRtdb.professor else discExistente.professor,
+                notas = notasMescladas
+            )
+        } else {
+            discExistente
+        }
+    }.toMutableList()
+
+    val nomesExistentes = disciplinas.map { it.nomeDisciplina.trim().lowercase() }.toSet()
+    for (discRtdb in notasTempoReal.values) {
+        if (discRtdb.nomeDisciplina.trim().lowercase() !in nomesExistentes && discRtdb.nomeDisciplina.isNotBlank()) {
+            disciplinasAtualizadas.add(discRtdb)
+        }
+    }
+
+    return copy(disciplinas = disciplinasAtualizadas)
 }
