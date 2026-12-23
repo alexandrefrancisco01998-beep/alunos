@@ -1,5 +1,14 @@
 package com.imobiliario.aluno.ui.perfil
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -252,6 +261,11 @@ fun PerfilScreen(
                         )
                     },
                     actions = {
+                        IconButton(onClick = { abaAtiva = Aba.NOTIFICACOES }) {
+                            BadgedBox(badge = { if (naoLidas > 0) Badge { Text(if (naoLidas > 99) "99+" else "$naoLidas") } }) {
+                                Icon(Icons.Filled.Notifications, contentDescription = "Notificações", tint = Color(0xFFFF86D0))
+                            }
+                        }
                         Box(modifier = Modifier.padding(end = Spacing.xs)) {
                             PerfilAvatarButton(
                                 fotoUrl = perfilViewModel.fotoPerfilUrl,
@@ -388,121 +402,6 @@ fun PerfilScreen(
     }
 }
 
-@Composable
-private fun CarrosselProfessores(
-    professores: List<String>,
-    professorSelecionado: String?,
-    onSelecionarProfessor: (String?) -> Unit
-) {
-    if (professores.isEmpty()) return
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = Spacing.sm)
-    ) {
-        Text(
-            text = "Professores",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal, vertical = 2.dp)
-        )
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = Spacing.screenHorizontal),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = Spacing.xs)
-        ) {
-            item {
-                val todosSelecionados = professorSelecionado == null
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { onSelecionarProfessor(null) }
-                        .padding(2.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (todosSelecionados)
-                            MaterialTheme.colorScheme.primary
-                        else
-                            MaterialTheme.colorScheme.surfaceContainerHighest,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Icon(
-                                imageVector = Icons.Filled.AccountCircle,
-                                contentDescription = "Todos",
-                                tint = if (todosSelecionados)
-                                    MaterialTheme.colorScheme.onPrimary
-                                else
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Todos",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (todosSelecionados) FontWeight.Bold else FontWeight.Normal,
-                        color = if (todosSelecionados) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-            items(professores) { prof ->
-                val selecionado = professorSelecionado == prof
-                val nomeCurto = prof.trim().split(" ").firstOrNull() ?: prof
-                val inicial = nomeCurto.take(1).uppercase()
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { onSelecionarProfessor(if (selecionado) null else prof) }
-                        .padding(2.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (selecionado)
-                            MaterialTheme.colorScheme.primaryContainer
-                        else
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = if (selecionado) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text(
-                                text = inicial.ifEmpty { "P" },
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = if (selecionado)
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                else
-                                    MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = nomeCurto.take(10),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selecionado) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Conteúdo: Início
 // ---------------------------------------------------------------------------
@@ -512,27 +411,15 @@ private fun InicioContent(
     termoPesquisa: String,
     onAbrirDetalhes: (DisciplinaComNotas) -> Unit
 ) {
-    var professorFiltro by remember { mutableStateOf<String?>(null) }
-
-    val professoresUnicos = remember(state.dados.disciplinas) {
-        state.dados.disciplinas.mapNotNull { it.professor.takeIf { p -> p.isNotBlank() && p != "—" } }.distinct()
-    }
-
-    val disciplinasFiltradas = remember(state.dados.disciplinas, termoPesquisa, professorFiltro) {
+    val disciplinasFiltradas = remember(state.dados.disciplinas, termoPesquisa) {
         state.dados.disciplinas.filter { d ->
-            val passaTexto = termoPesquisa.isBlank() || d.nomeDisciplina.contains(termoPesquisa, ignoreCase = true)
-            val passaProf = professorFiltro == null || d.professor.equals(professorFiltro, ignoreCase = true)
-            passaTexto && passaProf
+            termoPesquisa.isBlank() || d.nomeDisciplina.contains(termoPesquisa, ignoreCase = true)
         }
     }
 
-    val pesquisaAtiva = termoPesquisa.isNotBlank() || professorFiltro != null
+    val pesquisaAtiva = termoPesquisa.isNotBlank()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = Spacing.xl)
-    ) {
-        item {
+    Column(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -561,18 +448,12 @@ private fun InicioContent(
                     }
                 }
             }
-        }
 
-        if (professoresUnicos.isNotEmpty()) {
-            item {
-                CarrosselProfessores(
-                    professores = professoresUnicos,
-                    professorSelecionado = professorFiltro,
-                    onSelecionarProfessor = { professorFiltro = it }
-                )
-            }
-        }
 
+    LazyColumn(
+        modifier = Modifier.weight(1f).fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = Spacing.xl)
+    ) {
         if (disciplinasFiltradas.isEmpty()) {
             item {
                 Column(
@@ -596,7 +477,7 @@ private fun InicioContent(
                     )
                     Spacer(Modifier.height(Spacing.xs))
                     Text(
-                        if (pesquisaAtiva) "Tente selecionar outro professor ou termo de pesquisa."
+                        if (pesquisaAtiva) "Tente outro termo de pesquisa."
                         else "Assim que as notas forem lançadas, as disciplinas aparecem aqui.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -617,6 +498,7 @@ private fun InicioContent(
             }
         }
     }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -633,22 +515,7 @@ private fun NotificacoesContent(
     onMostrarMenuChange: (Boolean) -> Unit,
     onMarcarTodasLidas: () -> Unit
 ) {
-    var professorFiltro by remember { mutableStateOf<String?>(null) }
-
-    val professoresUnicos = remember(notificacoes) {
-        notificacoes.mapNotNull { it.professorNome.takeIf { p -> p.isNotBlank() && p != "—" && p != "Sistema Pauta" } }.distinct()
-    }
-
-    val notificacoesFiltradas = remember(notificacoes, professorFiltro) {
-        if (professorFiltro == null) notificacoes
-        else notificacoes.filter { it.professorNome.equals(professorFiltro, ignoreCase = true) }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = Spacing.xl)
-    ) {
-        item {
+    Column(Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -693,18 +560,12 @@ private fun NotificacoesContent(
                     }
                 }
             }
-        }
 
-        if (professoresUnicos.isNotEmpty()) {
-            item {
-                CarrosselProfessores(
-                    professores = professoresUnicos,
-                    professorSelecionado = professorFiltro,
-                    onSelecionarProfessor = { professorFiltro = it }
-                )
-            }
-        }
 
+    LazyColumn(
+        modifier = Modifier.weight(1f).fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = Spacing.xl)
+    ) {
         when {
             carregando -> item {
                 Box(
@@ -716,7 +577,7 @@ private fun NotificacoesContent(
                     CircularProgressIndicator(strokeWidth = 3.dp)
                 }
             }
-            notificacoesFiltradas.isEmpty() -> item {
+            notificacoes.isEmpty() -> item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -731,7 +592,7 @@ private fun NotificacoesContent(
                     )
                     Spacer(Modifier.height(Spacing.sm + 4.dp))
                     Text(
-                        if (professorFiltro != null) "Nenhuma notificação deste professor" else "Nenhuma notificação por aqui",
+                        "Nenhuma notificação por aqui",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -744,7 +605,7 @@ private fun NotificacoesContent(
                     )
                 }
             }
-            else -> items(notificacoesFiltradas, key = { it.id }) { notificacao ->
+            else -> items(notificacoes, key = { it.id }) { notificacao ->
                 NotificacaoItem(
                     notificacao = notificacao,
                     onClick = { onToggleLida(notificacao) },
@@ -756,6 +617,7 @@ private fun NotificacoesContent(
                 )
             }
         }
+    }
     }
 }
 
@@ -788,37 +650,46 @@ private fun NotificacaoItem(
             }
         }
     ) {
-        Card(
-            onClick = onClick,
-            shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            modifier = modifier.fillMaxWidth()
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
+                .clickable(onClick = onClick)
         ) {
-            Row(modifier = Modifier.padding(Spacing.md), verticalAlignment = Alignment.Top) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = when (notificacao.tipo) {
-                            TipoNotificacao.NOTA_LANCADA -> Icons.AutoMirrored.Filled.Assignment
-                            TipoNotificacao.NOTA_ALTERADA -> Icons.Filled.Edit
-                            TipoNotificacao.NOTA_DELETADA -> Icons.Filled.Delete
-                        },
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
+            Column(Modifier.padding(vertical = Spacing.md, horizontal = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = when (notificacao.tipo) {
+                                TipoNotificacao.NOTA_LANCADA -> Icons.AutoMirrored.Filled.Assignment
+                                TipoNotificacao.NOTA_ALTERADA -> Icons.Filled.Edit
+                                TipoNotificacao.NOTA_DELETADA -> Icons.Filled.Delete
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    Spacer(Modifier.width(Spacing.sm + 4.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Turma ${notificacao.turmaNome}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            formatarDataHora(notificacao.timestampMillis),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (!notificacao.lida) {
+                        Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                    }
                 }
-
-                Spacer(Modifier.width(Spacing.sm + 4.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = buildAnnotatedString {
+                Spacer(Modifier.height(Spacing.sm + 4.dp))
+                Text(
+                    text = buildAnnotatedString {
                             val quem = notificacao.professorNome.ifBlank { null }
                             if (quem != null) {
                                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(quem) }
@@ -848,36 +719,27 @@ private fun NotificacaoItem(
                             append(" em ")
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(notificacao.disciplina) }
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.alpha(if (notificacao.lida) 0.6f else 1f)
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.alpha(if (notificacao.lida) 0.6f else 1f)
+                )
+                Spacer(Modifier.height(Spacing.md))
+                OutlinedButton(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Icon(
+                        if (notificacao.lida) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = null,
+                        tint = if (notificacao.lida) Color(0xFFFF86D0) else MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "Turma ${notificacao.turmaNome}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Spacer(Modifier.width(Spacing.sm))
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        formatarDataHora(notificacao.timestampMillis),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(Spacing.xs + 2.dp))
-                    if (!notificacao.lida) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                        )
-                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (notificacao.lida) "Lida" else "Marcar como lida", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
+            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -1198,12 +1060,20 @@ private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, 
         }
     }
 
+    val fonte = remember { MutableInteractionSource() }
+    val premido by fonte.collectIsPressedAsState()
+    val forma = RoundedCornerShape(16.dp)
+
+    Box(modifier) {
+    Box(Modifier.matchParentSize().padding(top = 4.dp).background(MaterialTheme.colorScheme.outlineVariant, forma))
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = forma,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier
+        interactionSource = fonte,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).offset(y = if (premido) 4.dp else 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -1233,7 +1103,7 @@ private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, 
                 }
             }
             if (mediaTexto != null && mediaFinal != null) {
-                val cor = if (mediaFinal < 10f) CapulanaRed else CapulanaGreen
+                val cor = if (mediaFinal < 10f) Color(0xFFFF4B4B) else Color(0xFF58CC02)
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = cor.copy(alpha = 0.12f)
@@ -1247,7 +1117,14 @@ private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, 
                     )
                 }
             }
+            Spacer(Modifier.width(Spacing.sm))
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "Abrir",
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
+    }
     }
 }
 
@@ -1321,74 +1198,34 @@ private fun InicioBottomBar(
     onIrNotificacoes: () -> Unit,
     onNovaConsulta: () -> Unit
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(32.dp),
-        tonalElevation = 2.dp,
-        shadowElevation = 3.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-    ) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                onClick = onIrInicio,
-                shape = CircleShape,
-                color = if (abaAtiva == Aba.INICIO || abaAtiva == Aba.DETALHES)
-                    MaterialTheme.colorScheme.primaryContainer
-                else
-                    Color.Transparent,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        Icons.Filled.Home,
-                        contentDescription = "Início",
-                        tint = if (abaAtiva == Aba.INICIO || abaAtiva == Aba.DETALHES)
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Surface(
-                onClick = onIrNotificacoes,
-                shape = CircleShape,
-                color = if (abaAtiva == Aba.NOTIFICACOES)
-                    MaterialTheme.colorScheme.primaryContainer
-                else
-                    Color.Transparent,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    BadgedBox(
-                        badge = {
-                            if (naoLidas > 0) Badge { Text(if (naoLidas > 99) "99+" else naoLidas.toString()) }
+            @Composable
+            fun Item(icone: ImageVector, nome: String, cor: Color, ativo: Boolean, numero: Int, onClick: () -> Unit) {
+                Surface(
+                    onClick = onClick,
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (ativo) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                    border = if (ativo) BorderStroke(2.dp, Color(0xFF3F85A7)) else null,
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        BadgedBox(badge = { if (numero > 0) Badge { Text(if (numero > 99) "99+" else "$numero") } }) {
+                            Icon(icone, contentDescription = nome, tint = cor, modifier = Modifier.size(32.dp))
                         }
-                    ) {
-                        Icon(
-                            imageVector = if (naoLidas > 0) Icons.Filled.NotificationsActive else Icons.Filled.Notifications,
-                            contentDescription = "Notificações",
-                            tint = if (abaAtiva == Aba.NOTIFICACOES)
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
-
-            IconButton(onClick = onNovaConsulta, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Filled.Add, contentDescription = "Nova consulta")
-            }
+            Item(Icons.Filled.Home, "Início", Color(0xFFFFC800), abaAtiva == Aba.INICIO || abaAtiva == Aba.DETALHES, 0, onIrInicio)
+            Item(Icons.Filled.AddCircle, "Nova consulta", Color(0xFF49C0F8), false, 0, onNovaConsulta)
         }
     }
 }

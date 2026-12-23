@@ -37,32 +37,39 @@ private val LightColors = lightColorScheme(
     outline = Neutral90,
 )
 
+// Cores pedidas: estilo da referência enviada (fundo azul-escuro)
 private val DarkColors = darkColorScheme(
-    primary = CapulanaGreenLight,
-    onPrimary = Neutral10,
-    primaryContainer = CapulanaGreen,
-    onPrimaryContainer = CapulanaGreenContainer,
-    secondary = CapulanaAmber,
-    onSecondary = Neutral10,
-    secondaryContainer = CapulanaAmber,
-    onSecondaryContainer = CapulanaAmberContainer,
-    error = Color(0xFFFFB4AB),
-    onError = Neutral10,
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = CapulanaRedContainer,
-    background = SurfaceDark,
-    onBackground = Neutral90,
-    surface = SurfaceDark,
-    onSurface = Neutral90,
-    surfaceVariant = Neutral20,
-    onSurfaceVariant = Neutral90,
-    outline = Neutral20,
+    primary = Color(0xFF49C0F8),
+    onPrimary = Color(0xFF131F24),
+    primaryContainer = Color(0xFF202F36),
+    onPrimaryContainer = Color(0xFF49C0F8),
+    secondary = Color(0xFF58CC02),
+    onSecondary = Color(0xFF131F24),
+    secondaryContainer = Color(0xFF202F36),
+    onSecondaryContainer = Color(0xFFF1F7FB),
+    error = Color(0xFFFF4B4B),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFF3A2326),
+    onErrorContainer = Color(0xFFFF4B4B),
+    background = Color(0xFF131F24),
+    onBackground = Color(0xFFF1F7FB),
+    surface = Color(0xFF131F24),
+    onSurface = Color(0xFFF1F7FB),
+    surfaceVariant = Color(0xFF202F36),
+    onSurfaceVariant = Color(0xFFAFBFC7),
+    surfaceContainerLowest = Color(0xFF131F24),
+    surfaceContainerLow = Color(0xFF131F24),
+    surfaceContainer = Color(0xFF131F24),
+    surfaceContainerHigh = Color(0xFF202F36),
+    surfaceContainerHighest = Color(0xFF202F36),
+    outline = Color(0xFF37464F),
+    outlineVariant = Color(0xFF37464F),
 )
 
 @Composable
 fun MeuFilhoTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    darkTheme: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
