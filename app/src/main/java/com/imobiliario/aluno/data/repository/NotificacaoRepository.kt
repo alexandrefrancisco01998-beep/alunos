@@ -5,6 +5,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Query
 import com.imobiliario.aluno.ui.notificacoes.NotificacaoNota
 import com.imobiliario.aluno.ui.notificacoes.TipoNotificacao
 import kotlinx.coroutines.channels.awaitClose
@@ -31,6 +32,10 @@ class NotificacaoRepository(
 
         val registration: ListenerRegistration = colecao()
             .whereEqualTo("uid", uid)
+            // Só as 30 mais recentes deste aluno (precisa de índice composto).
+            .whereEqualTo("codigoAluno", codigoLimpo)
+            .orderBy("timestamp", Query.Direction.DESCENDING)
+            .limit(30)
             .addSnapshotListener { snapshot, erro ->
                 if (erro != null) {
                     Log.e("NotificacaoRepository", "Erro ao observar notificações: ${erro.message}", erro)

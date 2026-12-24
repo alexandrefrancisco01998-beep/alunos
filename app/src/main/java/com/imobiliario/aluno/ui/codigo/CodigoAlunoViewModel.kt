@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.imobiliario.aluno.data.local.AppDatabase
 import com.imobiliario.aluno.data.local.PerfilAluno
+import com.imobiliario.aluno.data.local.ValidadeConsulta
 import com.imobiliario.aluno.data.local.paraCache
 import com.imobiliario.aluno.data.repository.AlunoRepository
 import com.imobiliario.aluno.data.repository.ConsultaErro
@@ -19,7 +20,6 @@ data class CodigoAlunoUiState(
     val carregando: Boolean = false,
     val erro: String? = null,
     val erroTemporario: Boolean = false,
-    val perfilSalvoEncontrado: String? = null,
     val consultaSucesso: String? = null
 ) {
     val codigoLimpo get() = codigo.replace("-", "").replace(" ", "").uppercase()
@@ -30,16 +30,10 @@ class CodigoAlunoViewModel(application: Application) : AndroidViewModel(applicat
 
     private val database = AppDatabase.getDatabase(application)
     private val alunoRepository = AlunoRepository()
+    private val validade = ValidadeConsulta(application)
 
     private val _uiState = MutableStateFlow(CodigoAlunoUiState())
     val uiState: StateFlow<CodigoAlunoUiState> = _uiState.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            val perfil = database.perfilAlunoDao().getPerfilAtivo()
-            _uiState.value = _uiState.value.copy(perfilSalvoEncontrado = perfil?.codigoAluno)
-        }
-    }
 
     fun onCodigoChange(novoValor: String) {
         val limpo = novoValor.replace("-", "").replace(" ", "").uppercase().take(10)
@@ -59,6 +53,10 @@ class CodigoAlunoViewModel(application: Application) : AndroidViewModel(applicat
             when (val resultado = alunoRepository.consultarPorCodigo(estado.codigo)) {
                 is ConsultaResult.Sucesso -> {
                     val dados = resultado.dados
+                    // As notas são gravadas ANTES de ativar o perfil, para a
+                    // Home já as encontrar e não consultar outra vez.
+                    database.disciplinaDao().substituir(estado.codigoLimpo, dados.disciplinas.paraCache(estado.codigoLimpo))
+                    validade.marcar(estado.codigoLimpo)
                     database.perfilAlunoDao().inserirPerfil(
                         PerfilAluno(
                             codigoAluno = estado.codigoLimpo,
@@ -70,7 +68,6 @@ class CodigoAlunoViewModel(application: Application) : AndroidViewModel(applicat
                         )
                     )
                     database.perfilAlunoDao().ativarPerfil(estado.codigoLimpo)
-                    database.disciplinaDao().substituir(estado.codigoLimpo, dados.disciplinas.paraCache(estado.codigoLimpo))
                     _uiState.value = _uiState.value.copy(
                         carregando = false,
                         consultaSucesso = estado.codigoLimpo

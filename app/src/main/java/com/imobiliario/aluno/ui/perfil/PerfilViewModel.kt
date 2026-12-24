@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.imobiliario.aluno.data.local.AppDatabase
 import com.imobiliario.aluno.data.local.PerfilAluno
+import com.imobiliario.aluno.data.local.ValidadeConsulta
 import com.imobiliario.aluno.data.local.paraCache
 import com.imobiliario.aluno.data.local.paraDisciplinas
 import com.imobiliario.aluno.data.model.DadosConsultaAluno
@@ -35,6 +36,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
 
     private val database = AppDatabase.getDatabase(application)
     private val repository = AlunoRepository()
+    private val validade = ValidadeConsulta(application)
     private val authRepository = AuthRepository(application)
     private val notasTempoRealRepository = NotasTempoRealRepository()
     private val fcmTokenRepository = com.imobiliario.aluno.data.repository.FcmTokenRepository()
@@ -113,8 +115,15 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                         classeNome = perfil.classeNome,
                         disciplinas = disciplinasSalvas
                     ),
-                    offline = true
+                    offline = false
                 )
+            }
+
+            // Consultado há menos de 10 minutos: usa o que está no Room e
+            // deixa o tempo real trazer as alterações.
+            if (disciplinasSalvas.isNotEmpty() && validade.aindaValida(codigo)) {
+                observarNotas(codigo)
+                return@launch
             }
 
             // 2) Atualiza em segundo plano a partir do backend.
@@ -129,6 +138,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                     // que o professor lança a nota — fonte única, sem
                     // depender deste dispositivo já ter aberto o app antes.
                     database.disciplinaDao().substituir(codigo, dados.disciplinas.paraCache(codigo))
+                    validade.marcar(codigo)
                     observarNotas(codigo)
                 }
                 is ConsultaResult.Erro -> {
@@ -145,6 +155,9 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                         return@launch
                     }
                     // Sem rede/servidor: o listener sincroniza quando a ligação voltar.
+                    (_uiState.value as? PerfilUiState.Sucesso)?.let {
+                        _uiState.value = it.copy(offline = true)
+                    }
                     observarNotas(codigo)
 
                     // Demais falhas (rede, servidor): se não havia nada em
@@ -217,6 +230,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             database.perfilAlunoDao().apagarTodosPerfis()
             database.disciplinaDao().apagarTodas()
+            validade.limpar()
             // Sem isto o aparelho continua a receber notas da conta anterior.
             fcmTokenRepository.apagarToken()
             authRepository.sair()

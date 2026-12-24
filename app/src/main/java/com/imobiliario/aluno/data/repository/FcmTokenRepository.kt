@@ -1,6 +1,8 @@
 package com.imobiliario.aluno.data.repository
 
+import android.content.Context
 import android.util.Log
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.ktx.functions
@@ -30,9 +32,14 @@ class FcmTokenRepository(
     companion object {
         private const val TAG = "FcmTokenRepository"
 
-        // Último par (uid, token) enviado com sucesso nesta execução.
-        @Volatile private var ultimoRegistado: Pair<String, String>? = null
+        // Reenvia o mesmo token no máximo uma vez por dia.
+        private const val VALIDADE_MS = 24 * 60 * 60 * 1000L
     }
+
+    // Último envio com sucesso, guardado mesmo depois de a app fechar.
+    private val prefs
+        get() = FirebaseApp.getInstance().applicationContext
+            .getSharedPreferences("fcm_registo", Context.MODE_PRIVATE)
 
     suspend fun registrarTokenAtual() {
         try {
@@ -47,7 +54,9 @@ class FcmTokenRepository(
 
     suspend fun registrar(token: String) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        if (ultimoRegistado == uid to token) return
+        val chave = "$uid|$token"
+        val idade = System.currentTimeMillis() - prefs.getLong("quando", 0L)
+        if (prefs.getString("chave", null) == chave && idade in 0 until VALIDADE_MS) return
         try {
             functions
                 .getHttpsCallable("registrarFcmToken")
@@ -58,7 +67,10 @@ class FcmTokenRepository(
                 )
                 .await()
 
-            ultimoRegistado = uid to token
+            prefs.edit()
+                .putString("chave", chave)
+                .putLong("quando", System.currentTimeMillis())
+                .apply()
             logAvisoDebug("Token FCM registado com sucesso.")
 
         } catch (e: Exception) {
@@ -70,7 +82,7 @@ class FcmTokenRepository(
 
     /** Invalida o token no logout. Offline pode falhar: não bloqueia a saída. */
     suspend fun apagarToken() {
-        ultimoRegistado = null
+        prefs.edit().clear().apply()
         try {
             withTimeoutOrNull(5_000) { FirebaseMessaging.getInstance().deleteToken().await() }
         } catch (e: Exception) {
