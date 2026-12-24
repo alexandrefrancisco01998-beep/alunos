@@ -1,22 +1,6 @@
 package com.imobiliario.aluno.ui.perfil
 
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material.icons.filled.Verified
-import com.imobiliario.aluno.ui.components.CasaSorridente
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.activity.compose.BackHandler
-import com.imobiliario.aluno.ui.detalhes.DetalhesNotaScreen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -26,52 +10,50 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -88,16 +70,12 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberDrawerState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -110,6 +88,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -121,13 +100,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.imobiliario.aluno.data.model.DisciplinaComNotas
+import com.imobiliario.aluno.ui.components.CasaSorridente
 import com.imobiliario.aluno.ui.components.MeuFilhoTopBar
 import com.imobiliario.aluno.ui.components.MeuFilhoTopBarIconButton
+import com.imobiliario.aluno.ui.detalhes.DetalhesNotaScreen
 import com.imobiliario.aluno.ui.notificacoes.NotificacaoNota
 import com.imobiliario.aluno.ui.notificacoes.NotificacoesViewModel
 import com.imobiliario.aluno.ui.notificacoes.TipoNotificacao
-import com.imobiliario.aluno.ui.theme.CapulanaGreen
-import com.imobiliario.aluno.ui.theme.CapulanaRed
 import com.imobiliario.aluno.ui.theme.Spacing
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -135,24 +114,14 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-// ---------------------------------------------------------------------------
-// Aba ativa — controla o que é exibido no corpo e no título da TopBar.
-// Não existe navegação nova: é só um enum de estado local.
-// ---------------------------------------------------------------------------
 private enum class Aba { INICIO, NOTIFICACOES, DETALHES }
 
-// Dados mínimos para mostrar os detalhes de uma disciplina sem navegação.
 private data class DetalhesAtivos(
     val disciplina: DisciplinaComNotas,
     val alunoNome: String,
     val alunoNumero: Int,
     val turmaNome: String
 )
-
-// Larguras das colunas da tabela de notas
-private val LarguraColunaTrimestre = 56.dp
-private val LarguraColunaDado = 64.dp
-private val TitulosColunas = listOf("Trim.", "1ºACS", "2ºACS", "3ºACS", "MACS", "AT", "MT")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -267,8 +236,18 @@ fun PerfilScreen(
                     },
                     actions = {
                         IconButton(onClick = { abaAtiva = Aba.NOTIFICACOES }) {
-                            BadgedBox(badge = { if (naoLidas > 0) Badge { Text(if (naoLidas > 99) "99+" else "$naoLidas") } }) {
-                                Icon(Icons.Filled.Notifications, contentDescription = "Notificações", tint = Color(0xFFFF86D0))
+                            BadgedBox(
+                                badge = {
+                                    if (naoLidas > 0) Badge {
+                                        Text(if (naoLidas > 99) "99+" else "$naoLidas")
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    Icons.Filled.Notifications,
+                                    contentDescription = "Notificações",
+                                    tint = Color(0xFFFF86D0)
+                                )
                             }
                         }
                     }
@@ -353,6 +332,9 @@ fun PerfilScreen(
                                     notas = d.disciplina.notas,
                                     onVoltar = { abaAtiva = Aba.INICIO }
                                 )
+                            } else {
+                                LaunchedEffect(Unit) { abaAtiva = Aba.INICIO }
+                                LoadingState()
                             }
                         }
                     }
@@ -367,13 +349,19 @@ fun PerfilScreen(
                 title = { Text("Sair da conta") },
                 text = { Text("Deseja sair da sua conta? Será preciso entrar novamente para acompanhar as notas.") },
                 confirmButton = {
-                    TextButton(colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary), onClick = {
-                        mostrarDialogoSair = false
-                        perfilViewModel.sairDaConta(onSairDaConta)
-                    }) { Text("Sair") }
+                    TextButton(
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary),
+                        onClick = {
+                            mostrarDialogoSair = false
+                            perfilViewModel.sairDaConta(onSairDaConta)
+                        }
+                    ) { Text("Sair") }
                 },
                 dismissButton = {
-                    TextButton(colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary), onClick = { mostrarDialogoSair = false }) { Text("Cancelar") }
+                    TextButton(
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary),
+                        onClick = { mostrarDialogoSair = false }
+                    ) { Text("Cancelar") }
                 }
             )
         }
@@ -406,9 +394,6 @@ fun PerfilScreen(
     }
 }
 
-// ---------------------------------------------------------------------------
-// Conteúdo: Início
-// ---------------------------------------------------------------------------
 @Composable
 private fun InicioContent(
     state: PerfilUiState.Sucesso,
@@ -420,94 +405,89 @@ private fun InicioContent(
             termoPesquisa.isBlank() || d.nomeDisciplina.contains(termoPesquisa, ignoreCase = true)
         }
     }
-
     val pesquisaAtiva = termoPesquisa.isNotBlank()
 
     Column(Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.md)
-            ) {
-                Text(
-                    "Início",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                if (state.offline) {
-                    Spacer(Modifier.height(Spacing.xs))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.md)
+        ) {
+            Text(
+                "Início",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            if (state.offline) {
+                Spacer(Modifier.height(Spacing.xs))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.CloudOff,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Exibindo dados salvos · sem conexão",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = Spacing.xl)
+        ) {
+            if (disciplinasFiltradas.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.xl),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Icon(
-                            Icons.Filled.CloudOff,
+                            imageVector = if (pesquisaAtiva) Icons.Filled.Search else Icons.Filled.CheckCircle,
                             contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(96.dp)
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.height(Spacing.lg))
                         Text(
-                            "Exibindo dados salvos · sem conexão",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            if (pesquisaAtiva) "Nenhuma disciplina encontrada" else "Nenhuma disciplina por aqui ainda",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            if (pesquisaAtiva) "Tente outro termo de pesquisa."
+                            else "Assim que as notas forem lançadas, as disciplinas aparecem aqui.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
-            }
-
-
-    LazyColumn(
-        modifier = Modifier.weight(1f).fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = Spacing.xl)
-    ) {
-        if (disciplinasFiltradas.isEmpty()) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.xl),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = if (pesquisaAtiva) Icons.Filled.Search else Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(96.dp)
-                    )
-                    Spacer(Modifier.height(Spacing.lg))
-                    Text(
-                        if (pesquisaAtiva) "Nenhuma disciplina encontrada" else "Nenhuma disciplina por aqui ainda",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(
-                        if (pesquisaAtiva) "Tente outro termo de pesquisa."
-                        else "Assim que as notas forem lançadas, as disciplinas aparecem aqui.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+            } else {
+                items(disciplinasFiltradas, key = { it.disciplinaId }) { disciplina ->
+                    DisciplinaCard(
+                        disciplina = disciplina,
+                        onClick = { onAbrirDetalhes(disciplina) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.xs + 2.dp)
+                            .animateItem()
                     )
                 }
             }
-        } else {
-            items(disciplinasFiltradas, key = { it.disciplinaId }) { disciplina ->
-                DisciplinaCard(
-                    disciplina = disciplina,
-                    onClick = { onAbrirDetalhes(disciplina) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.xs + 2.dp)
-                        .animateItem()
-                )
-            }
         }
-    }
     }
 }
 
-// ---------------------------------------------------------------------------
-// Conteúdo: Notificações
-// ---------------------------------------------------------------------------
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NotificacoesContent(
@@ -717,7 +697,6 @@ private fun NotificacaoItem(
     }
 }
 
-/** Botão com borda inferior mais grossa, no lugar do "adoro" da referência. */
 @Composable
 private fun BotaoMarcarLida(lida: Boolean, onClick: () -> Unit) {
     val forma = RoundedCornerShape(14.dp)
@@ -753,312 +732,6 @@ private fun BotaoMarcarLida(lida: Boolean, onClick: () -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Conteúdo: Detalhes da disciplina
-// ---------------------------------------------------------------------------
-@Composable
-private fun DetalhesContent(
-    disciplinaNome: String,
-    professor: String,
-    alunoNome: String,
-    alunoNumero: Int,
-    turmaNome: String,
-    notas: Map<String, String>
-) {
-    data class LinhaTrimestre(
-        val trimestre: String, val acs1: String, val acs2: String, val acs3: String,
-        val macs: String, val at: String, val mt: String
-    )
-
-    fun fmtNota(v: Float?): String {
-        if (v == null) return "-"
-        return if (v % 1f == 0f) v.toInt().toString() else String.format(java.util.Locale.US, "%.1f", v)
-    }
-
-    fun fVal(i: Int): Float? {
-        val str = notas["campo_$i"] ?: notas["$i"] ?: return null
-        return str.replace(",", ".").toFloatOrNull()
-    }
-
-    fun calcLinhaTrimestre(rotulo: String, base: Int): LinhaTrimestre {
-        val acs1Str = notas["campo_$base"] ?: notas["$base"] ?: "-"
-        val acs2Str = notas["campo_${base + 1}"] ?: notas["${base + 1}"] ?: "-"
-        val acs3Str = notas["campo_${base + 2}"] ?: notas["${base + 2}"] ?: "-"
-
-        val acsList = listOfNotNull(fVal(base), fVal(base + 1), fVal(base + 2))
-
-        val macsSalvoStr = notas["campo_${base + 3}"] ?: notas["${base + 3}"]
-        val macsVal: Float? = fVal(base + 3) ?: if (acsList.isNotEmpty()) acsList.average().toFloat() else null
-        val macsStr = if (!macsSalvoStr.isNullOrBlank() && macsSalvoStr != "-") macsSalvoStr else fmtNota(macsVal)
-
-        val atStr = notas["campo_${base + 4}"] ?: notas["${base + 4}"] ?: "-"
-        val atVal = fVal(base + 4)
-
-        val mtSalvoStr = notas["campo_${base + 5}"] ?: notas["${base + 5}"]
-        val mtVal: Float? = fVal(base + 5) ?: when {
-            macsVal != null && atVal != null -> kotlin.math.round((macsVal * 2f + atVal) / 3f)
-            macsVal != null -> macsVal
-            else -> null
-        }
-        val mtStr = if (!mtSalvoStr.isNullOrBlank() && mtSalvoStr != "-") mtSalvoStr else fmtNota(mtVal)
-
-        return LinhaTrimestre(rotulo, acs1Str, acs2Str, acs3Str, macsStr, atStr, mtStr)
-    }
-
-    val linhas = remember(notas) {
-        listOf(
-            calcLinhaTrimestre("1º", 0),
-            calcLinhaTrimestre("2º", 6),
-            calcLinhaTrimestre("3º", 12)
-        )
-    }
-    val mediaFinal = remember(notas) {
-        fun calcMTVal(base: Int): Float? {
-            val mtSalvo = fVal(base + 5)
-            if (mtSalvo != null) return mtSalvo
-
-            val acsList = listOfNotNull(fVal(base), fVal(base + 1), fVal(base + 2))
-            val macs = fVal(base + 3) ?: if (acsList.isNotEmpty()) acsList.average().toFloat() else null
-            val at = fVal(base + 4)
-
-            return when {
-                macs != null && at != null -> kotlin.math.round((macs * 2f + at) / 3f)
-                macs != null -> macs
-                else -> null
-            }
-        }
-
-        val mts = listOfNotNull(calcMTVal(0), calcMTVal(6), calcMTVal(12))
-        if (mts.isEmpty()) null else (mts.sum() / mts.size).roundToInt()
-    }
-
-    // Meta da AT: MT = round((2 × MACS + AT) / 3) >= 10  =>  AT >= 28,5 - 2 × MACS.
-    // Só no trimestre mais recente que tem MACS e ainda não tem AT nem MT.
-    val meta: Pair<String, String>? = remember(notas) {
-        val i = (2 downTo 0).firstOrNull { t ->
-            val b = t * 6
-            fVal(b + 3) != null || (b..b + 2).any { fVal(it) != null }
-        } ?: return@remember null
-        val base = i * 6
-        if (fVal(base + 4) != null || fVal(base + 5) != null) return@remember null
-        val acs = listOfNotNull(fVal(base), fVal(base + 1), fVal(base + 2))
-        val salva = fVal(base + 3)
-        val macs = salva ?: acs.average().toFloat()
-        val precisa = kotlin.math.ceil((28.5f - 2f * macs) * 10f - 0.01f) / 10f
-        val titulo = "Meta para a AT · ${i + 1}º trimestre"
-        var texto = when {
-            precisa <= 0f -> "A média 10 neste trimestre já está garantida."
-            precisa > 20f -> "Neste trimestre já não é possível chegar a 10, mas cada ponto na AT ajuda a média final."
-            else -> "Precisa de pelo menos ${fmtNota(precisa)} na AT para fechar o trimestre com 10."
-        }
-        if (salva == null && acs.size < 3) texto += " Valor provisório: ainda faltam notas de ACS."
-        titulo to texto
-    }
-
-    var escolhido by rememberSaveable(disciplinaNome, alunoNumero) {
-        mutableStateOf(linhas.indexOfLast { it.mt != "-" }.coerceAtLeast(0))
-    }
-    val linha = linhas[escolhido]
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = Spacing.screenHorizontal, vertical = Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md)
-    ) {
-        // Cabeçalho: quem é o aluno e com quem estuda
-        item {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(56.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                    ) {
-                        Text(
-                            alunoNome.trim().split(" ").filter { it.isNotBlank() }
-                                .take(2).joinToString("") { it.take(1).uppercase() },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(alunoNome, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(
-                            "Turma $turmaNome · Nº $alunoNumero",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(Modifier.height(Spacing.md))
-                BarraDetalhe()
-                Spacer(Modifier.height(Spacing.md))
-                SecaoDetalhe {
-                    Text(disciplinaNome, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Professor(a): $professor",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Filled.Verified,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Notas registadas pela escola", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
-
-        // Situação em linguagem simples para o encarregado
-        item {
-            val media = mediaFinal
-            val (titulo, mensagem) = when {
-                media == null -> "Ainda sem média" to
-                    "As notas aparecem aqui assim que forem lançadas."
-                media >= 14 -> "Bom desempenho" to
-                    "O seu educando está bem nesta disciplina. Reconheça o esforço dele."
-                media >= 10 -> "Desempenho positivo" to
-                    "A média é positiva. Acompanhe o estudo em casa para melhorar."
-                else -> "Precisa de apoio" to
-                    "A média está abaixo de 10. Fale com o seu educando e com o professor."
-            }
-            SecaoDetalhe {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(4.dp))
-                        Text(mensagem, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            media?.toString() ?: "-",
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = corDaNota(media?.toFloat())
-                        )
-                        Text("Média final", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-            }
-        }
-
-        // Trimestres: mostra a evolução e permite escolher
-        item {
-            SecaoDetalhe {
-                Row {
-                    linhas.forEachIndexed { indice, l ->
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { escolhido = indice }
-                                .padding(vertical = 4.dp)
-                        ) {
-                            Text("${l.trimestre} trim.", style = MaterialTheme.typography.labelLarge)
-                            Text(
-                                l.mt,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = corDaNota(l.mt.replace(",", ".").toFloatOrNull())
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Box(
-                                Modifier
-                                    .size(width = 40.dp, height = 4.dp)
-                                    .background(
-                                        if (indice == escolhido) MaterialTheme.colorScheme.primary
-                                        else Color.Transparent,
-                                        RoundedCornerShape(2.dp)
-                                    )
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            SecaoDetalhe {
-                Text("Avaliações do ${linha.trimestre} trimestre", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                LinhaNota("ACS 1", "Avaliação contínua", linha.acs1)
-                LinhaNota("ACS 2", "Avaliação contínua", linha.acs2)
-                LinhaNota("ACS 3", "Avaliação contínua", linha.acs3)
-                LinhaNota("MACS", "Média das avaliações contínuas", linha.macs)
-                LinhaNota("AT", "Avaliação trimestral", linha.at)
-                LinhaNota("MT", "Média do trimestre", linha.mt)
-            }
-        }
-
-        meta?.let { (titulo, texto) ->
-            item {
-                SecaoDetalhe {
-                    Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(texto, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun corDaNota(nota: Float?): Color = when {
-    nota == null -> MaterialTheme.colorScheme.onSurfaceVariant
-    nota < 10f -> CapulanaRed
-    else -> CapulanaGreen
-}
-
-@Composable
-private fun SecaoDetalhe(conteudo: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        conteudo()
-        Spacer(Modifier.height(Spacing.md))
-        BarraDetalhe()
-    }
-}
-
-@Composable
-private fun BarraDetalhe() {
-    HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-@Composable
-private fun LinhaNota(sigla: String, descricao: String, valor: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(sigla, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(
-                descricao,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Text(
-            valor,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = corDaNota(valor.replace(",", ".").toFloatOrNull())
-        )
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Componentes compartilhados
-// ---------------------------------------------------------------------------
 @Composable
 private fun LoadingState() {
     var visivel by remember { mutableStateOf(false) }
@@ -1097,12 +770,7 @@ private fun PesquisarDisciplinasField(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp),
-        placeholder = {
-            Text(
-                text = "Pesquisar disciplinas",
-                maxLines = 1
-            )
-        },
+        placeholder = { Text(text = "Pesquisar disciplinas", maxLines = 1) },
         singleLine = true,
         leadingIcon = {
             Icon(
@@ -1113,9 +781,7 @@ private fun PesquisarDisciplinasField(
         },
         trailingIcon = {
             if (valor.isNotEmpty()) {
-                IconButton(
-                    onClick = { onValorChange("") }
-                ) {
+                IconButton(onClick = { onValorChange("") }) {
                     Icon(
                         imageVector = Icons.Filled.Clear,
                         contentDescription = "Limpar",
@@ -1124,9 +790,7 @@ private fun PesquisarDisciplinasField(
                 }
             }
         },
-        keyboardOptions = KeyboardOptions(
-            imeAction = ImeAction.Search
-        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         textStyle = MaterialTheme.typography.bodyLarge,
         shape = MaterialTheme.shapes.extraLarge,
         colors = TextFieldDefaults.colors(
@@ -1134,7 +798,6 @@ private fun PesquisarDisciplinasField(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,
@@ -1148,11 +811,7 @@ private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, 
     val visual = remember(disciplina.nomeDisciplina) { visualParaDisciplina(disciplina.nomeDisciplina) }
     val mediaFinal = disciplina.mediaFinal
     val mediaTexto = remember(mediaFinal) {
-        if (mediaFinal == null) null
-        else {
-            val arredondado = mediaFinal.roundToInt()
-            "$arredondado v."
-        }
+        if (mediaFinal == null) null else "${mediaFinal.roundToInt()} v."
     }
 
     val fonte = remember { MutableInteractionSource() }
@@ -1160,62 +819,75 @@ private fun DisciplinaCard(disciplina: DisciplinaComNotas, onClick: () -> Unit, 
     val forma = RoundedCornerShape(16.dp)
 
     Box(modifier) {
-    Box(Modifier.matchParentSize().padding(top = 4.dp).background(MaterialTheme.colorScheme.outlineVariant, forma))
-    Card(
-        onClick = onClick,
-        shape = forma,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        interactionSource = fonte,
-        border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).offset(y = if (premido) 4.dp else 0.dp)
-    ) {
-        Row(
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(top = 4.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant, forma)
+        )
+        Card(
+            onClick = onClick,
+            shape = forma,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            interactionSource = fonte,
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm + 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 4.dp)
+                .offset(y = if (premido) 4.dp else 0.dp)
         ) {
-            Icon(imageVector = visual.icone, contentDescription = null, tint = visual.corIcone, modifier = Modifier.size(32.dp))
-            Spacer(Modifier.width(Spacing.md))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    disciplina.nomeDisciplina,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm + 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = visual.icone,
+                    contentDescription = null,
+                    tint = visual.corIcone,
+                    modifier = Modifier.size(32.dp)
                 )
-                if (disciplina.professor.isNotBlank() && disciplina.professor != "—") {
-                    Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.width(Spacing.md))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Prof. ${disciplina.professor}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            if (mediaTexto != null && mediaFinal != null) {
-                val cor = if (mediaFinal < 10f) Color(0xFFFF4B4B) else Color(0xFF58CC02)
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = cor.copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = mediaTexto,
+                        disciplina.nomeDisciplina,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = cor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        fontWeight = FontWeight.SemiBold
                     )
+                    if (disciplina.professor.isNotBlank() && disciplina.professor != "—") {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "Prof. ${disciplina.professor}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
+                if (mediaTexto != null && mediaFinal != null) {
+                    val cor = if (mediaFinal < 10f) Color(0xFFFF4B4B) else Color(0xFF58CC02)
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = cor.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = mediaTexto,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = cor,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(Spacing.sm))
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Abrir",
+                    tint = MaterialTheme.colorScheme.tertiary
+                )
             }
-            Spacer(Modifier.width(Spacing.sm))
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Abrir",
-                tint = MaterialTheme.colorScheme.tertiary
-            )
         }
-    }
     }
 }
 
@@ -1296,14 +968,42 @@ private fun InicioBottomBar(
                     modifier = Modifier.size(52.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        BadgedBox(badge = { if (numero > 0) Badge { Text(if (numero > 99) "99+" else "$numero") } }) {
+                        BadgedBox(
+                            badge = {
+                                if (numero > 0) Badge {
+                                    Text(if (numero > 99) "99+" else "$numero")
+                                }
+                            }
+                        ) {
                             Icon(icone, contentDescription = nome, tint = cor, modifier = Modifier.size(32.dp))
                         }
                     }
                 }
             }
-            Item(CasaSorridente, "Início", MaterialTheme.colorScheme.primary, abaAtiva == Aba.INICIO || abaAtiva == Aba.DETALHES, 0, onIrInicio)
-            Item(Icons.Filled.AddCircle, "Nova consulta", Color(0xFF49C0F8), false, 0, onNovaConsulta)
+            Item(
+                icone = CasaSorridente,
+                nome = "Início",
+                cor = MaterialTheme.colorScheme.primary,
+                ativo = abaAtiva == Aba.INICIO || abaAtiva == Aba.DETALHES,
+                numero = 0,
+                onClick = onIrInicio
+            )
+            Item(
+                icone = Icons.Filled.Notifications,
+                nome = "Notificações",
+                cor = Color(0xFFFF86D0),
+                ativo = abaAtiva == Aba.NOTIFICACOES,
+                numero = naoLidas,
+                onClick = onIrNotificacoes
+            )
+            Item(
+                icone = Icons.Filled.AddCircle,
+                nome = "Nova consulta",
+                cor = Color(0xFF49C0F8),
+                ativo = false,
+                numero = 0,
+                onClick = onNovaConsulta
+            )
         }
     }
 }
