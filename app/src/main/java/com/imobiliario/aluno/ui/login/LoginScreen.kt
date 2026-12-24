@@ -1,17 +1,15 @@
 package com.imobiliario.aluno.ui.login
 
-import androidx.ui.layout.ContentScale
-import androidx.ui.graphics.Color
-import androidx.ui.BiasAlignment
-import androidx.runtime.saveable.rememberSaveable
-import androidx.foundation.shape.RoundedCornerShape
-import androidx.foundation.verticalScroll
-import androidx.foundation.rememberScrollState
-import androidx.foundation.layout.statusBars
-import androidx.foundation.layout.navigationBars
-import androidx.foundation.isSystemInDarkTheme
-import androidx.foundation.background
-import androidx.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.graphics.Color
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -104,14 +102,6 @@ fun LoginScreen(
             .fillMaxSize()
             .background(if (escuro) Color(0xFF131E2F) else Color(0xFF52CFCE))
     ) {
-        // drawable-nodpi = dia, drawable-night-nodpi = noite
-        Image(
-            painter = painterResource(R.drawable.fundo_escola),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-
         if (uiState.verificandoSessao) {
             CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center))
             return@Box
