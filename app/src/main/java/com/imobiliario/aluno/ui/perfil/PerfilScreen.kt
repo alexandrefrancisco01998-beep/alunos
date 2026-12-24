@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.activity.compose.BackHandler
+import com.imobiliario.aluno.ui.detalhes.DetalhesNotaScreen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -343,13 +344,14 @@ fun PerfilScreen(
                         Aba.DETALHES -> {
                             val d = detalhesAtivos
                             if (d != null) {
-                                DetalhesContent(
+                                DetalhesNotaScreen(
                                     disciplinaNome = d.disciplina.nomeDisciplina,
                                     professor = d.disciplina.professor,
                                     alunoNome = d.alunoNome,
                                     alunoNumero = d.alunoNumero,
                                     turmaNome = d.turmaNome,
-                                    notas = d.disciplina.notas
+                                    notas = d.disciplina.notas,
+                                    onVoltar = { abaAtiva = Aba.INICIO }
                                 )
                             }
                         }
@@ -1300,7 +1302,7 @@ private fun InicioBottomBar(
                     }
                 }
             }
-            Item(CasaSorridente, "Início", Color(0xFFFFC800), abaAtiva == Aba.INICIO || abaAtiva == Aba.DETALHES, 0, onIrInicio)
+            Item(CasaSorridente, "Início", MaterialTheme.colorScheme.primary, abaAtiva == Aba.INICIO || abaAtiva == Aba.DETALHES, 0, onIrInicio)
             Item(Icons.Filled.AddCircle, "Nova consulta", Color(0xFF49C0F8), false, 0, onNovaConsulta)
         }
     }

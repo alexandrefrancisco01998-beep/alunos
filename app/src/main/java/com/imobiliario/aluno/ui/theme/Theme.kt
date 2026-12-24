@@ -16,16 +16,16 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFFFC800),
-    onPrimary = Color(0xFF3C2F00),
-    primaryContainer = Color(0xFFFFF3C4),
-    onPrimaryContainer = Color(0xFF6B4E00),
-    secondary = Color(0xFF8A6100),
+    primary = Color(0xFF3DDC84),
+    onPrimary = Color(0xFF00391C),
+    primaryContainer = Color(0xFFD6F7E5),
+    onPrimaryContainer = Color(0xFF00522A),
+    secondary = Color(0xFF00703C),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFFF3C4),
-    onSecondaryContainer = Color(0xFF3C2F00),
-    // Amarelo escuro, legível como texto e ícone sobre branco.
-    tertiary = Color(0xFF8A6100),
+    secondaryContainer = Color(0xFFD6F7E5),
+    onSecondaryContainer = Color(0xFF00391C),
+    // Verde escuro, legível como texto e ícone sobre branco.
+    tertiary = Color(0xFF00703C),
     onTertiary = Color.White,
     error = Color(0xFFD32F2F),
     onError = Color.White,
@@ -48,15 +48,15 @@ private val LightColors = lightColorScheme(
 
 // Cores pedidas: estilo da referência enviada (fundo azul-escuro)
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFFC800),
-    onPrimary = Color(0xFF3C2F00),
+    primary = Color(0xFF3DDC84),
+    onPrimary = Color(0xFF00391C),
     primaryContainer = Color(0xFF202F36),
-    onPrimaryContainer = Color(0xFFFFD43B),
+    onPrimaryContainer = Color(0xFF3DDC84),
     secondary = Color(0xFF58CC02),
     onSecondary = Color(0xFF131F24),
     secondaryContainer = Color(0xFF202F36),
     onSecondaryContainer = Color(0xFFF1F7FB),
-    tertiary = Color(0xFFFFD43B),
+    tertiary = Color(0xFF3DDC84),
     error = Color(0xFFFF4B4B),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFF3A2326),
